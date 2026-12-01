@@ -87,6 +87,33 @@ a{color:var(--blue)}
     <div class="card"><h2>지역 오픈 알림 신청</h2><div class="chartbox"><canvas id="cWait"></canvas></div><p class="muted" id="waitNote" style="margin:8px 0 0"></p></div>
   </div>
 
+  <div class="card" id="repCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <h2 style="margin:0">운영 관리</h2>
+      <div class="tabs" style="margin:0">
+        <button data-o="rep" class="on">신고 <b id="nRep"></b></button><button data-o="unpaid">미입금 <b id="nUnpaid"></b></button>
+        <button data-o="pen">페널티 <b id="nPen"></b></button><button data-o="chk">운영자 확인 <b id="nChk"></b></button>
+      </div>
+    </div>
+    <div id="opRep">
+      <div class="tabs" style="margin-top:10px"><button data-r="1" class="on">처리 대기</button><button data-r="0">처리 완료 (30일)</button></div>
+      <p class="muted" style="margin:0 0 8px">닉네임만 표시돼요. [이용 정지]는 대상 회원의 남은 신고를 모두 닫고 정지하며 회원에게 알림이 가요. 정지 해제는 앱 운영자 처리함에서 할 수 있어요.</p>
+      <div class="list" id="reports"></div>
+    </div>
+    <div id="opUnpaid" class="hide">
+      <p class="muted" style="margin:10px 0 8px">교대 확인 후 입금 확인이 끝나지 않은 계약이에요. 송금 기한(2시간)이 지나면 빨간색으로 표시돼요. 연락·정정은 앱 채팅과 운영자 처리함에서 해 주세요.</p>
+      <div class="list" id="unpaid"></div>
+    </div>
+    <div id="opPen" class="hide">
+      <p class="muted" style="margin:10px 0 8px">최근 30일 취소 벌점이 있거나, 승인·등록이 정지 중이거나, 이용 정지 중인 회원이에요. 벌점 정정은 앱 운영자 처리함의 정정 요청에서 해요.</p>
+      <div class="list" id="penalty"></div>
+    </div>
+    <div id="opChk" class="hide">
+      <h2 style="margin:12px 0 6px;font-size:15px">대행 완료 후 72시간 의뢰인 무응답</h2><div class="list" id="claims"></div>
+      <h2 style="margin:16px 0 6px;font-size:15px">회원 정정 요청 <span class="muted">(처리는 앱 운영자 처리함)</span></h2><div class="list" id="mistakes"></div>
+    </div>
+  </div>
+
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <h2 style="margin:0">콘텐츠 검토</h2>
@@ -144,7 +171,7 @@ async function loadAll() {
     return false;
   }
   renderKpi(k.data);
-  await Promise.all([loadDaily(), loadGu(), loadWait(), loadContent()]);
+  await Promise.all([loadDaily(), loadGu(), loadWait(), loadContent(), loadReports(), loadOps()]);
   return true;
 }
 
@@ -211,6 +238,70 @@ function axes(o) {
     y: { ticks: Object.assign({ precision: 0 }, t), grid: g, beginAtZero: true } } }, o);
 }
 function draw(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+
+// 신고 처리 (SQL 105)
+let ropen = true;
+const dt = (t) => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+async function loadReports() {
+  const { data, error } = await sb.rpc('admin_reports', { p_open: ropen });
+  if (error) { $('reports').innerHTML = `<p class="muted">불러오지 못했어요: ${esc(error.message)} (SQL 105 실행 확인)</p>`; return; }
+  const rows = data || [];
+  if (ropen) $('nRep').textContent = rows.length || '';
+  if (!rows.length) { $('reports').innerHTML = `<p class="muted">${ropen ? '처리할 신고가 없어요.' : '최근 30일 처리한 신고가 없어요.'}</p>`; return; }
+  const st = { open: ['wait', '처리 대기'], resolved: ['on', '확인 완료'], dismissed: ['', '기각'] };
+  $('reports').innerHTML = '<table><thead><tr><th>접수</th><th>신고 내용</th><th>대상</th><th class="r">처리</th></tr></thead><tbody>' + rows.map(r => `<tr>
+    <td>${dt(r.created_at)}</td>
+    <td><span class="tag ${st[r.status][0]}">${st[r.status][1]}</span><span class="tag">${esc(r.reason)}</span>
+      <div style="margin:4px 0">${r.detail ? esc(r.detail) : '<span class="muted">(내용 없음)</span>'}</div>
+      <div class="muted">${r.store ? esc(r.store) + (r.wait_date ? ' · ' + esc(r.wait_date) : '') + ' · ' : ''}신고자 ${esc(r.reporter_nick || '탈퇴 회원')}${r.admin_note ? ' · ' + esc(r.admin_note) + ' ' + dt(r.handled_at) : ''}</div></td>
+    <td><b>${esc(r.target_nick || '탈퇴 회원')}</b><div class="muted">90일 신고 ${r.target_reporters_90d}명${r.target_suspended ? ' · <b style="color:var(--red)">정지 중</b>' : ''}</div></td>
+    <td class="r">${r.status === 'open' ? `<div style="display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn-s" onclick="handleReport(${r.id},'dismiss')">기각</button>
+      <button class="btn-s" onclick="handleReport(${r.id},'resolve')">확인 완료</button>
+      <button class="btn-s" style="background:var(--red);color:#fff" onclick="handleReport(${r.id},'suspend','${esc(r.target_nick || '')}')">이용 정지</button></div>` : '–'}</td></tr>`).join('') + '</tbody></table>';
+}
+async function handleReport(id, action, nick) {
+  const msg = { dismiss: '이 신고를 기각할까요?', resolve: '확인 완료(조치 없음)로 닫을까요?', suspend: `'${nick}' 회원을 이용 정지할까요?\n남은 신고가 모두 닫히고 회원에게 알림이 가요.` }[action];
+  if (!confirm(msg)) return;
+  const { error } = await sb.rpc('admin_report_handle', { rid: id, action });
+  if (error) { alert('처리하지 못했어요: ' + error.message); return; }
+  loadReports(); refreshKpi();
+}
+// 미입금·페널티·운영자 확인 (SQL 105 + 기존 055·084)
+async function loadOps() {
+  const [u, p, c, m] = await Promise.all([sb.rpc('admin_unpaid_list'), sb.rpc('admin_penalty_list'), sb.rpc('admin_claim_list'), sb.rpc('admin_mistake_list')]);
+  const none = (t) => `<p class="muted">${t}</p>`, fail = (e) => none('불러오지 못했어요: ' + esc(e.message));
+  const U = u.data || [], P = p.data || [], C = c.data || [], M = m.data || [];
+  $('nUnpaid').textContent = U.length || ''; $('nPen').textContent = P.length || ''; $('nChk').textContent = (C.length + M.length) || '';
+  $('unpaid').innerHTML = u.error ? fail(u.error) : !U.length ? none('미입금 건이 없어요.') : '<table><thead><tr><th>이용일</th><th>의뢰</th><th>상태</th><th class="r">경과</th></tr></thead><tbody>' + U.map(x => {
+      const late = x.state !== '입금 확인 대기' && x.hours > 2;
+      return `<tr><td>${esc(x.wait_date)}</td><td><b>${esc(x.store)}</b> · ${won(x.pay)}<div class="muted">의뢰인 ${esc(x.user_nick || '-')} → 서주미 ${esc(x.buri_nick || '-')}</div></td>
+      <td><span class="tag ${x.state === '입금 확인 대기' ? 'wait' : ''}" style="${late ? 'background:#FDE4E4;color:var(--red)' : ''}">${esc(x.state)}</span></td>
+      <td class="r" style="${late ? 'color:var(--red);font-weight:700' : ''}">${x.hours}시간</td></tr>`; }).join('') + '</tbody></table>';
+  $('penalty').innerHTML = p.error ? fail(p.error) : !P.length ? none('페널티 대상 회원이 없어요.') : '<table><thead><tr><th>회원</th><th>구분</th><th class="r">30일 벌점</th><th>정지</th><th>최근 사유</th></tr></thead><tbody>' + P.map(x => `<tr>
+      <td><b>${esc(x.nick || '탈퇴 회원')}</b></td><td>${esc(x.side)}</td><td class="r">${x.points30}점 (${x.cnt30}건)</td>
+      <td>${x.suspended ? '<b style="color:var(--red)">이용 정지</b><div class="muted">' + esc(x.suspend_reason || '') + '</div>' : x.block_until ? '<span style="color:var(--red)">' + dt(x.block_until) + '까지</span>' : '–'}</td>
+      <td>${esc(x.last_reason || '')}<div class="muted">${dt(x.last_at)}</div></td></tr>`).join('') + '</tbody></table>';
+  $('claims').innerHTML = c.error ? fail(c.error) : !C.length ? none('해당 의뢰가 없어요.') : '<table><tbody>' + C.map(x => `<tr>
+      <td>${esc(x.wait_date)}<div class="muted">${esc(x.start_time)}~${esc(x.end_time)}</div></td>
+      <td><b>${esc(x.store)}</b> · ${won(x.pay)}<div class="muted">의뢰인 ${esc(x.user_nick || '-')} · 서주미 ${esc(x.buri_nick || '-')} · 완료 알림 ${dt(x.claim_at)} · 채팅 ${x.chat_count}건</div></td>
+      <td class="r"><div style="display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap">
+        <button class="btn-p btn-s" onclick="resolveClaim('${x.id}',true)">완료로 처리</button><button class="btn-s" onclick="resolveClaim('${x.id}',false)">취소로 처리</button></div></td></tr>`).join('') + '</tbody></table>';
+  const KIND = { cancel: '취소 정정', report: '신고 정정', buri_noshow: '서주미 미도착', user_noshow: '의뢰인 미도착', unpaid: '미입금', not_received: '입금 안 됨', buri_left: '중도 이탈' };
+  $('mistakes').innerHTML = m.error ? fail(m.error) : !M.length ? none('정정 요청이 없어요.') : '<table><tbody>' + M.map(x => `<tr>
+      <td>${dt(x.created_at)}</td><td><span class="tag wait">${esc(KIND[x.kind] || x.kind)}</span> <b>${esc(x.store || '')}</b> ${esc(x.wait_date || '')}
+      <div class="muted">요청 ${esc(x.requester_side)} ${esc(x.requester_nick || '')} · 상대 ${esc(x.other_nick || '')}${x.note ? ' · ' + esc(x.note) : ''}</div></td></tr>`).join('') + '</tbody></table>';
+}
+async function resolveClaim(id, done) {
+  if (!confirm(done ? '대행 완료로 처리할까요?\n의뢰인에게 계좌가 공개되고 2시간 안 송금 알림이 가요.' : '취소로 처리할까요?\n의뢰인은 대행비를 내지 않고, 벌점은 없어요.')) return;
+  const { error } = await sb.rpc('admin_resolve_claim', { req_id: id, done });
+  if (error) { alert('처리하지 못했어요: ' + error.message); return; }
+  loadOps();
+}
+document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { sel2('[data-o]', b);
+  const m = { rep: 'opRep', unpaid: 'opUnpaid', pen: 'opPen', chk: 'opChk' };
+  Object.values(m).forEach(id => $(id).classList.toggle('hide', id !== m[b.dataset.o])); });
+document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { ropen = b.dataset.r === '1'; sel2('[data-r]', b); loadReports(); });
 
 // 콘텐츠 검토 (소식·블로그) — 운영자만 수정 가능 (RLS: is_admin)
 async function loadContent() {
