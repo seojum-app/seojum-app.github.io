@@ -60,15 +60,15 @@ a{color:var(--blue)}
 <div id="dash" class="hide">
   <header>
     <div><h1>서줌 <b>관리자</b></h1><div class="muted" id="asof"></div></div>
-    <div style="display:flex;gap:6px"><button onclick="loadAll()">새로고침</button><button onclick="logout()">로그아웃</button></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><div class="seg" id="segSince"><button data-s="2026-12-01">출시 후 (12/1~)</button><button data-s="">전체</button></div><button onclick="loadAll()">새로고침</button><button onclick="logout()">로그아웃</button></div>
   </header>
 
   <div class="grid k4" id="kpis"></div>
 
   <div class="grid k2" style="margin-top:14px">
-    <div class="card funnel"><h2>가입 전환 (누적)</h2><div id="funnel"></div>
+    <div class="card funnel"><h2>가입 전환 (<span class="totlbl">누적</span>)</h2><div id="funnel"></div>
       <p class="muted" style="margin:10px 0 0">앱 열기 = 설치 후 실행(익명 계정) · 인증 회원 = 본인인증 완료 · 운영자 계정 제외</p></div>
-    <div class="card"><h2>의뢰 현황 (누적)</h2><div class="chartbox" style="height:240px"><canvas id="cReqPie"></canvas></div></div>
+    <div class="card"><h2>의뢰 현황 (<span class="totlbl">누적</span>)</h2><div class="chartbox" style="height:240px"><canvas id="cReqPie"></canvas></div></div>
   </div>
 
   <div class="card">
@@ -115,6 +115,10 @@ const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 + '%' : '–';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 let charts = {}, daily = [], metric = 'join', days = 30, ctype = 'news', cfilter = 'wait';
+const LAUNCH = '2026-12-01';
+let since = LAUNCH; try { const v = localStorage.getItem('seojum-admin-since'); if (v !== null) since = v; } catch (e) {}
+const ps = () => since || null;
+const TOT = () => since ? '출시 후' : '누적';
 
 async function login() {
   $('err').textContent = '';
@@ -133,7 +137,7 @@ async function start() {
 }
 
 async function loadAll() {
-  const k = await sb.rpc('admin_kpi');
+  const k = await sb.rpc('admin_kpi', { p_since: ps() });
   if (k.error) {
     $('login').classList.remove('hide'); $('dash').classList.add('hide');
     $('err').textContent = /관리자/.test(k.error.message) ? '관리자로 등록되지 않은 계정이에요. (SQL 103 관리자 등록 확인)' : '불러오지 못했어요: ' + k.error.message;
@@ -146,11 +150,12 @@ async function loadAll() {
 
 function card(label, value, sub, cls = '') { return `<div class="kpi ${cls}"><div class="l">${label}</div><div class="v">${value}</div><div class="s">${sub}</div></div>`; }
 function renderKpi(d) {
-  $('asof').textContent = d.asof + ' 기준';
+  $('asof').textContent = d.asof + ' 기준 · ' + (since ? '정식 출시(' + since + ') 이후 데이터' : '테스트 기간 포함 전체');
+  document.querySelectorAll('.totlbl').forEach(x => x.textContent = TOT());
   const r = d.req;
   $('kpis').innerHTML = [
-    card('오늘 인증 회원', fmt(d.verified.today), `7일 <b>${fmt(d.verified.d7)}</b> · 누적 <b>${fmt(d.verified.total)}</b>`),
-    card('오늘 앱 열기', fmt(d.open.today), `7일 <b>${fmt(d.open.d7)}</b> · 누적 <b>${fmt(d.open.total)}</b>`),
+    card('오늘 인증 회원', fmt(d.verified.today), `7일 <b>${fmt(d.verified.d7)}</b> · ${TOT()} <b>${fmt(d.verified.total)}</b>`),
+    card('오늘 앱 열기', fmt(d.open.today), `7일 <b>${fmt(d.open.d7)}</b> · ${TOT()} <b>${fmt(d.open.total)}</b>`),
     card('오늘 접속 회원', fmt(d.active.today), `최근 7일 <b>${fmt(d.active.d7)}</b>명`),
     card('서주미 (활동 가능)', fmt(d.seojumi), `인증 회원의 <b>${pct(d.seojumi, d.verified.total)}</b>`),
     card('오늘 의뢰 등록', fmt(r.today), `7일 <b>${fmt(r.d7)}</b> · 모집 중 <b>${fmt(r.open_now)}</b>`),
@@ -170,7 +175,7 @@ function renderKpi(d) {
 }
 
 async function loadDaily() {
-  const { data, error } = await sb.rpc('admin_daily', { days });
+  const { data, error } = await sb.rpc('admin_daily', { days, p_since: ps() });
   if (error) return; daily = data || []; drawDaily();
 }
 function drawDaily() {
@@ -185,14 +190,14 @@ function drawDaily() {
     options: axes({ plugins: { legend: { labels: { color: css('--ink') } } } }) });
 }
 async function loadGu() {
-  const { data } = await sb.rpc('admin_by_gu'); const g = data || [];
+  const { data } = await sb.rpc('admin_by_gu', { p_since: ps() }); const g = data || [];
   draw('cGu', { type: 'bar', data: { labels: g.map(x => x.gu), datasets: [
       { label: '의뢰', data: g.map(x => x.reqs), backgroundColor: css('--blue2'), borderRadius: 4 },
       { label: '완료', data: g.map(x => x.done), backgroundColor: css('--green'), borderRadius: 4 }] },
     options: axes({ indexAxis: 'y', plugins: { legend: { labels: { color: css('--ink') } } } }) });
 }
 async function loadWait() {
-  const { data } = await sb.rpc('admin_waitlist'); const w = data || [];
+  const { data } = await sb.rpc('admin_waitlist', { p_since: ps() }); const w = data || [];
   $('waitNote').textContent = w.length ? `총 ${fmt(w.reduce((a, x) => a + x.n, 0))}건 · 1위 ${w[0].sido} ${w[0].n}건` : '아직 신청이 없어요.';
   draw('cWait', { type: 'bar', data: { labels: w.map(x => x.sido), datasets: [
       { label: '줄 맡기기', data: w.map(x => x.want_request), backgroundColor: css('--blue'), borderRadius: 4, stack: 's' },
@@ -252,8 +257,9 @@ async function hideBlog(id) {
   if (error) { alert('처리하지 못했어요: ' + error.message); return; }
   loadContent(); refreshKpi();
 }
-async function refreshKpi() { const k = await sb.rpc('admin_kpi'); if (!k.error) renderKpi(k.data); }
+async function refreshKpi() { const k = await sb.rpc('admin_kpi', { p_since: ps() }); if (!k.error) renderKpi(k.data); }
 
+document.querySelectorAll('#segSince button').forEach(b => { b.classList.toggle('on', b.dataset.s === since); b.onclick = () => { since = b.dataset.s; try { localStorage.setItem('seojum-admin-since', since); } catch (e) {} sel('#segSince', b); loadAll(); }; });
 document.querySelectorAll('#segMetric button').forEach(b => b.onclick = () => { metric = b.dataset.m; sel('#segMetric', b); drawDaily(); });
 document.querySelectorAll('#segDays button').forEach(b => b.onclick = () => { days = +b.dataset.d; sel('#segDays', b); loadDaily(); });
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { ctype = b.dataset.t; sel2('[data-t]', b); loadContent(); });
