@@ -40,6 +40,18 @@ a{color:var(--blue)}
 #login input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px;font-size:15px;background:var(--card);color:var(--ink)}
 #err{color:var(--red);font-size:13px;min-height:18px}
 .hide{display:none!important}
+/* 12/1 현장 기록 */
+.fr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.fr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fl label{display:block;font-size:12.5px;color:var(--muted);margin:0 0 4px}
+.fl input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:var(--card);color:var(--ink);font-family:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:7px 11px;font-size:13.5px}.chips button.on{background:var(--blue);color:#fff}
+.res{border:1px solid var(--line);border-radius:10px;margin-top:6px;overflow:hidden}.res div{padding:9px 11px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}.res div:last-child{border:0}.res div:hover{background:var(--soft)}
+.fl button{white-space:nowrap}
+.picked{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14px}
+.mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}
+@media(max-width:640px){table.mx thead{display:table-header-group}table.mx tr{display:table-row;padding:0}table.mx td{display:table-cell;padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}table.mx td:first-child{text-align:left}table.mx{font-size:12.5px}table.mx th:nth-child(n+6),table.mx td:nth-child(n+6){display:none}}
+
 /* 12/1 모바일: 표를 카드형으로 (한 줄씩 쌓기) */
 @media(max-width:640px){
   .wrap{padding:12px}
@@ -98,6 +110,35 @@ a{color:var(--blue)}
   <div class="grid k2">
     <div class="card"><h2>구별 의뢰·완료</h2><div class="chartbox"><canvas id="cGu"></canvas></div></div>
     <div class="card"><h2>지역 오픈 알림 신청</h2><div class="chartbox"><canvas id="cWait"></canvas></div><p class="muted" id="waitNote" style="margin:8px 0 0"></p></div>
+  </div>
+
+  <div class="card" id="fieldCard">
+    <div class="hd"><h2 style="margin:0">현장 기록</h2><span class="muted">매장 앞에서 본 웨이팅을 바로 저장해요</span></div>
+    <div class="fl">
+      <label>매장</label>
+      <div class="chips" id="fStores"></div>
+      <div style="display:flex;gap:6px;margin-top:8px"><input id="fQ" placeholder="매장 이름으로 검색 (예: 이재모피자 본점)"><button onclick="searchStore()">검색</button></div>
+      <div class="res hide" id="fRes"></div>
+      <div class="picked hide" id="fPicked"></div>
+    </div>
+    <div class="fr fl" style="margin-top:12px">
+      <div><label>날짜</label><input id="fDate" type="date"></div>
+      <div><label>도착 시각</label><input id="fArrive" type="time"></div>
+      <div><label>앞 팀 수 (기기 화면)</label><input id="fAhead" type="number" min="0" max="999" inputmode="numeric" placeholder="예: 12"></div>
+      <div><label>입장까지 (분, 선택)</label><input id="fMin" type="number" min="1" max="1200" inputmode="numeric" placeholder="예: 70"></div>
+    </div>
+    <div class="fl" style="margin-top:12px"><label>주말 / 주중 <span id="fDayHint"></span></label>
+      <div class="chips" id="fDay"><button data-v="주중">주중</button><button data-v="주말">주말</button></div></div>
+    <div class="fl" style="margin-top:10px"><label>시간대</label>
+      <div class="chips" id="fSlot"><button data-v="오픈 전">오픈 전</button><button data-v="아침">아침</button><button data-v="점심">점심</button><button data-v="저녁">저녁</button></div></div>
+    <div class="fl" style="margin-top:10px"><label>메모 (선택, 예: 비, 재료 소진 안내)</label><input id="fMemo" maxlength="30"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px"><input id="fPub" type="checkbox" checked style="width:18px;height:18px"> 앱 '최근 현장 기록'에 바로 보이기</label>
+    <button class="btn-p" style="width:100%;padding:13px" onclick="saveField()">현장 기록 저장</button>
+    <p class="muted" style="margin:10px 0 0">먹지 않을 매장에는 대기 등록을 하지 말고, 기기 화면의 대기 팀 수만 보고 기록해 주세요.</p>
+    <h2 style="margin:18px 0 8px;font-size:15px">기록 현황 (매장 × 시간대, 기록 수 · 평균)</h2><p class="muted" style="margin:-4px 0 8px">현장 = 직접 기록 · 거래 = 서주미 의뢰에서 자동으로 쌓인 기록(도착 → 교대, SQL 108)</p>
+    <div class="list" id="fSum"></div>
+    <h2 style="margin:18px 0 8px;font-size:15px">최근 기록</h2>
+    <div class="list" id="fList"></div>
   </div>
 
   <div class="card" id="repCard">
@@ -184,7 +225,7 @@ async function loadAll() {
     return false;
   }
   renderKpi(k.data);
-  await Promise.all([loadDaily(), loadGu(), loadWait(), loadContent(), loadReports(), loadOps(), loadToday()]);
+  await Promise.all([loadDaily(), loadGu(), loadWait(), loadContent(), loadReports(), loadOps(), loadToday(), loadField()]);
   return true;
 }
 
@@ -346,6 +387,85 @@ document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { sel2('[da
   const m = { rep: 'opRep', unpaid: 'opUnpaid', pen: 'opPen', chk: 'opChk' };
   Object.values(m).forEach(id => $(id).classList.toggle('hide', id !== m[b.dataset.o])); });
 document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { ropen = b.dataset.r === '1'; sel2('[data-r]', b); loadReports(); });
+
+// 현장 기록 (SQL 107)
+const PRESET = ['이재모피자 본점', '이재모피자 부산역점', '톤쇼우 광안점', '이가해물짬뽕', '무슈뱅상']; // 12/2: 5곳 확정 (무슈뱅상: 캐치테이블·테이블링 미입점, 1시간 웨이팅 후기). 제외: 지즈·초량온당(원격 앱), 옵스·백구당(웨이팅 후기 없음)
+let fStore = null, fDay = '', fSlot = '';
+function kstToday() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+function savedStores() { try { return JSON.parse(localStorage.getItem('seojum-admin-stores') || '[]'); } catch (e) { return []; } }
+function rememberStore(st) { try { const a = savedStores().filter(x => x.name !== st.name); a.unshift(st); localStorage.setItem('seojum-admin-stores', JSON.stringify(a.slice(0, 12))); } catch (e) {} }
+function renderStoreChips() {
+  const saved = savedStores(), names = [...saved.map(x => x.name), ...PRESET.filter(n => !saved.some(x => x.name === n))];
+  $('fStores').innerHTML = names.map(n => `<button class="${fStore && fStore.name === n ? 'on' : ''}" data-name="${esc(n)}">${esc(n)}</button>`).join('');
+  $('fStores').querySelectorAll('button').forEach(x => x.onclick = () => pickByName(x.dataset.name));
+}
+async function pickByName(n) {
+  const st = savedStores().find(x => x.name === n);
+  if (st) return choose(st);
+  $('fQ').value = n; await searchStore(true);
+}
+async function searchStore(auto) {
+  const q = $('fQ').value.trim(); if (q.length < 2) return;
+  $('fRes').classList.remove('hide'); $('fRes').innerHTML = '<div class="muted">검색 중...</div>';
+  const { data, error } = await sb.functions.invoke('place-search', { body: { q } });
+  const rows = (data && data.results) || [];
+  if (error || !rows.length) { $('fRes').innerHTML = `<div class="muted">${error ? '검색하지 못했어요' : '부산에서 찾지 못했어요'}</div>`; return; }
+  window.__fr = rows;
+  $('fRes').innerHTML = rows.map((r, i) => `<div onclick="choose(window.__fr[${i}])"><b>${esc(r.name)}</b><div class="muted">${esc(r.addr)}</div></div>`).join('');
+}
+function choose(r) {
+  fStore = { name: r.name, gu: r.gu, lat: r.lat, lng: r.lng, addr: r.addr || '' };
+  rememberStore(fStore); $('fRes').classList.add('hide');
+  $('fPicked').classList.remove('hide'); $('fPicked').innerHTML = `선택: <b>${esc(r.name)}</b> <span class="muted">${esc(r.gu || '')} ${esc(r.addr || '')}</span>`;
+  renderStoreChips();
+}
+function setChip(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+function autoDay() {
+  const d = new Date($('fDate').value + 'T00:00:00'), w = d.getDay();
+  fDay = (w === 0 || w === 6) ? '주말' : '주중'; setChip('fDay', fDay);
+  $('fDayHint').textContent = isNaN(w) ? '' : `(${'일월화수목금토'[w]}요일 · 공휴일이면 주말로 바꿔 주세요)`;
+}
+function initField() {
+  $('fDate').value = kstToday();
+  const n = new Date(); $('fArrive').value = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+  autoDay(); renderStoreChips();
+}
+document.querySelectorAll('#fDay button').forEach(b => b.onclick = () => { fDay = b.dataset.v; setChip('fDay', fDay); });
+document.querySelectorAll('#fSlot button').forEach(b => b.onclick = () => { fSlot = b.dataset.v; setChip('fSlot', fSlot); });
+$('fDate').addEventListener('change', autoDay);
+$('fQ').addEventListener('keydown', e => { if (e.key === 'Enter') searchStore(); });
+async function saveField() {
+  if (!fStore) return alert('매장을 먼저 골라 주세요.');
+  if (!fSlot) return alert('시간대를 골라 주세요.');
+  const ahead = $('fAhead').value === '' ? null : +$('fAhead').value, min = $('fMin').value === '' ? null : +$('fMin').value;
+  if (ahead === null && min === null) return alert('앞 팀 수나 입장까지 걸린 시간 중 하나는 적어 주세요.');
+  const { error } = await sb.rpc('admin_add_wait', { p_store: fStore.name, p_gu: fStore.gu || '', p_lat: fStore.lat, p_lng: fStore.lng,
+    p_date: $('fDate').value, p_day: fDay, p_slot: fSlot, p_arrive: $('fArrive').value || null, p_ahead: ahead, p_minutes: min,
+    p_memo: $('fMemo').value || null, p_publish: $('fPub').checked });
+  if (error) return alert('저장하지 못했어요: ' + error.message + ' (SQL 107 실행 확인)');
+  $('fAhead').value = ''; $('fMin').value = ''; $('fMemo').value = '';
+  alert('저장했어요.'); loadField();
+}
+async function loadField() {
+  const [l, s, tr] = await Promise.all([sb.rpc('admin_field_waits', { lim: 30 }), sb.rpc('admin_field_summary'), sb.rpc('admin_trade_summary')]);
+  if (l.error) { $('fList').innerHTML = `<p class="muted">불러오지 못했어요: ${esc(l.error.message)} (SQL 107 실행 확인)</p>`; $('fSum').innerHTML = ''; return; }
+  const L = l.data || [], S = s.data || [], T = (tr && !tr.error && tr.data) || [];
+  const cols = [['주중', '오픈 전'], ['주중', '점심'], ['주말', '오픈 전'], ['주말', '점심'], ['주중', '저녁'], ['주말', '저녁']];
+  const stores = [...new Set([...PRESET, ...S.map(x => x.store), ...T.map(x => x.store)])];
+  const one = (x, lbl) => x ? `<div><b>${lbl} ${x.n}</b><div class="muted">${x.avg_ahead != null ? '앞 ' + x.avg_ahead + '팀' : ''}${x.avg_minutes != null ? ' · ' + x.avg_minutes + '분' : ''}</div></div>` : '';
+  const cell = (st, d, t) => { const f = (A) => A.find(y => y.store === st && y.day_type === d && y.time_slot === t);
+    const h = one(f(S), '현장') + one(f(T), '거래'); return h || '<span class="muted">–</span>'; };
+  $('fSum').innerHTML = '<table class="mx"><thead><tr><th>매장</th>' + cols.map(([d, t]) => `<th>${d}<br>${t}</th>`).join('') + '</tr></thead><tbody>'
+    + stores.map(st => `<tr><td><b>${esc(st)}</b></td>${cols.map(([d, t]) => `<td>${cell(st, d, t)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+  $('fList').innerHTML = !L.length ? '<p class="muted">아직 기록이 없어요.</p>' : '<table><tbody>' + L.map(x => `<tr>
+    <td>${esc(x.wait_date)}</td><td><b>${esc(x.store)}</b> ${x.published ? '<span class="tag on">공개</span>' : '<span class="tag">비공개</span>'}<div class="muted">${esc(x.wait_text)}</div></td>
+    <td class="r"><div style="display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn-s" onclick="fieldPub(${x.id},${!x.published})">${x.published ? '비공개' : '공개'}</button>
+      <button class="btn-s" onclick="fieldDel(${x.id})">삭제</button></div></td></tr>`).join('') + '</tbody></table>';
+}
+async function fieldPub(id, v) { const { error } = await sb.from('wait_blog').update({ published: v }).eq('id', id); if (error) alert(error.message); loadField(); }
+async function fieldDel(id) { if (!confirm('이 기록을 삭제할까요?')) return; const { error } = await sb.from('wait_blog').delete().eq('id', id); if (error) alert(error.message); loadField(); }
+initField();
 
 // 콘텐츠 검토 (소식·블로그) — 운영자만 수정 가능 (RLS: is_admin)
 async function loadContent() {
