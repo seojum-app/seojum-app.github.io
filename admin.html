@@ -40,6 +40,18 @@ a{color:var(--blue)}
 #login input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px;font-size:15px;background:var(--card);color:var(--ink)}
 #err{color:var(--red);font-size:13px;min-height:18px}
 .hide{display:none!important}
+/* 12/1 모바일: 표를 카드형으로 (한 줄씩 쌓기) */
+@media(max-width:640px){
+  .wrap{padding:12px}
+  .chartbox{height:230px}
+  table thead{display:none}
+  table tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  table td{display:block;border:0;padding:3px 0;text-align:left}
+  table td.r{text-align:left}
+  table td.r>div{justify-content:flex-start!important}
+  .list{max-height:none}
+  .kpi .v{font-size:24px}
+}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px}.seg button{background:transparent;padding:6px 10px;font-size:13px}.seg button.on{background:var(--card)}
 </style>
