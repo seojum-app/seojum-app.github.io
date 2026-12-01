@@ -40,6 +40,7 @@ a{color:var(--blue)}
 #login input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px;font-size:15px;background:var(--card);color:var(--ink)}
 #err{color:var(--red);font-size:13px;min-height:18px}
 .hide{display:none!important}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px}.seg button{background:transparent;padding:6px 10px;font-size:13px}.seg button.on{background:var(--card)}
 </style>
 </head>
@@ -66,9 +67,9 @@ a{color:var(--blue)}
   <div class="grid k4" id="kpis"></div>
 
   <div class="grid k2" style="margin-top:14px">
-    <div class="card funnel"><h2>가입 전환 (<span class="totlbl">누적</span>)</h2><div id="funnel"></div>
+    <div class="card funnel"><div class="hd"><h2 style="margin:0">가입 전환</h2><div class="seg" id="segFun"><button data-v="today" class="on">오늘</button><button data-v="all" class="totlbl">누적</button></div></div><div id="funnel"></div>
       <p class="muted" style="margin:10px 0 0">앱 열기 = 설치 후 실행(익명 계정) · 인증 회원 = 본인인증 완료 · 운영자 계정 제외</p></div>
-    <div class="card"><h2>의뢰 현황 (<span class="totlbl">누적</span>)</h2><div class="chartbox" style="height:240px"><canvas id="cReqPie"></canvas></div></div>
+    <div class="card"><div class="hd"><h2 style="margin:0">의뢰 현황</h2><div class="seg" id="segPie"><button data-v="reg" class="on">오늘 등록</button><button data-v="wait">오늘 이용</button><button data-v="all" class="totlbl">누적</button></div></div><div class="chartbox" style="height:220px"><canvas id="cReqPie"></canvas><div id="pieEmpty" class="muted hide" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">해당 의뢰가 아직 없어요</div></div><p class="muted" id="pieNote" style="margin:8px 0 0"></p></div>
   </div>
 
   <div class="card">
@@ -171,7 +172,7 @@ async function loadAll() {
     return false;
   }
   renderKpi(k.data);
-  await Promise.all([loadDaily(), loadGu(), loadWait(), loadContent(), loadReports(), loadOps()]);
+  await Promise.all([loadDaily(), loadGu(), loadWait(), loadContent(), loadReports(), loadOps(), loadToday()]);
   return true;
 }
 
@@ -191,15 +192,46 @@ function renderKpi(d) {
     card('처리 대기', fmt(d.reports_open + d.news_pending + d.blog_pending),
       `신고 <b>${d.reports_open}</b> · 소식 <b>${d.news_pending}</b> · 블로그 <b>${d.blog_pending}</b>`, d.reports_open ? 'alert' : ''),
   ].join('');
-  const steps = [['앱 열기', d.open.total], ['정보 입력', d.joined.total], ['인증 회원', d.verified.total], ['서주미', d.seojumi]];
-  const top = Math.max(steps[0][1], 1);
-  $('funnel').innerHTML = steps.map(([l, n], i) => `<div class="row"><div>${l}<div class="p">${i ? '이전 단계의 ' + pct(n, steps[i - 1][1]) : '100%'}</div></div>
-    <div class="bar"><i style="width:${Math.max(n / top * 100, n ? 2 : 0)}%"></i></div><div class="n">${fmt(n)}</div></div>`).join('');
-  draw('cReqPie', { type: 'doughnut', data: { labels: ['완료', '진행 중(매칭)', '모집 중', '취소·마감'],
-      datasets: [{ data: [r.done, Math.max(r.matched - r.done, 0), r.open_now, Math.max(r.total - r.matched - r.open_now, 0)],
-      backgroundColor: [css('--green'), css('--blue'), css('--yellow'), '#B8BDD3'], borderWidth: 0 }] },
-    options: { plugins: { legend: { position: 'right', labels: { color: css('--ink') } } }, cutout: '62%' } });
+  lastKpi = d; renderFunnel(); renderPie();
 }
+// 가입 전환·의뢰 현황: 오늘(SQL 106) / 누적(출시 후)
+let lastKpi = null, lastToday = null, funView = 'today', pieView = 'reg';
+async function loadToday() { const t = await sb.rpc('admin_today'); lastToday = t.error ? null : t.data; renderFunnel(); renderPie(); }
+function renderFunnel() {
+  const d = lastKpi, t = lastToday; if (!d) return;
+  if (funView === 'today' && !t) { $('funnel').innerHTML = '<p class="muted">오늘 데이터를 불러오지 못했어요. (SQL 106 실행 확인)</p>'; return; }
+  const steps = funView === 'today'
+    ? [['앱 열기', t.open], ['정보 입력', t.joined], ['인증 회원', t.verified], ['서주미', t.seojumi]]
+    : [['앱 열기', d.open.total], ['정보 입력', d.joined.total], ['인증 회원', d.verified.total], ['서주미', d.seojumi]];
+  const top = Math.max(steps[0][1], 1);
+  $('funnel').innerHTML = steps.map(([l, n], i) => `<div class="row"><div>${l}<div class="p">${i ? '이전 단계의 ' + pct(n, steps[i - 1][1]) : (n ? '100%' : '')}</div></div>
+    <div class="bar"><i style="width:${Math.max(n / top * 100, n ? 2 : 0)}%"></i></div><div class="n">${fmt(n)}</div></div>`).join('');
+}
+function renderPie() {
+  const d = lastKpi, t = lastToday; if (!d) return;
+  let vals, note;
+  if (pieView === 'all') {
+    const r = d.req;
+    vals = [r.done, Math.max(r.matched - r.done, 0), r.open_now, Math.max(r.total - r.matched - r.open_now, 0)];
+    note = `${TOT()} 의뢰 ${fmt(r.total)}건 · 매칭률 ${pct(r.matched, r.total)}`;
+  } else if (!t) { vals = [0, 0, 0, 0]; note = '오늘 데이터를 불러오지 못했어요. (SQL 106 실행 확인)'; }
+  else if (pieView === 'reg') {
+    const r = t.req;
+    vals = [r.done, Math.max(r.matched - r.done, 0), r.open, r.cancelled];
+    note = `오늘 등록한 의뢰 ${fmt(r.total)}건 · 매칭 ${fmt(r.matched)}건 (${pct(r.matched, r.total)})`;
+  } else {
+    const w = t.wait;
+    vals = [w.done, w.ongoing, w.open, w.cancelled];
+    note = `오늘이 이용일인 의뢰 ${fmt(w.total)}건 · 진행 중 ${fmt(w.ongoing)} · 완료 ${fmt(w.done)}`;
+  }
+  $('pieNote').textContent = note;
+  $('pieEmpty').classList.toggle('hide', vals.some(v => v > 0));
+  draw('cReqPie', { type: 'doughnut', data: { labels: ['완료', '진행 중(매칭)', '모집 중', pieView === 'all' ? '취소·마감' : '취소'],
+      datasets: [{ data: vals, backgroundColor: [css('--green'), css('--blue'), css('--yellow'), '#B8BDD3'], borderWidth: 0 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: css('--ink') } } }, cutout: '62%' } });
+}
+document.querySelectorAll('#segFun button').forEach(b => b.onclick = () => { funView = b.dataset.v; sel('#segFun', b); renderFunnel(); });
+document.querySelectorAll('#segPie button').forEach(b => b.onclick = () => { pieView = b.dataset.v; sel('#segPie', b); renderPie(); });
 
 async function loadDaily() {
   const { data, error } = await sb.rpc('admin_daily', { days, p_since: ps() });
@@ -348,7 +380,7 @@ async function hideBlog(id) {
   if (error) { alert('처리하지 못했어요: ' + error.message); return; }
   loadContent(); refreshKpi();
 }
-async function refreshKpi() { const k = await sb.rpc('admin_kpi', { p_since: ps() }); if (!k.error) renderKpi(k.data); }
+async function refreshKpi() { loadToday(); const k = await sb.rpc('admin_kpi', { p_since: ps() }); if (!k.error) renderKpi(k.data); }
 
 document.querySelectorAll('#segSince button').forEach(b => { b.classList.toggle('on', b.dataset.s === since); b.onclick = () => { since = b.dataset.s; try { localStorage.setItem('seojum-admin-since', since); } catch (e) {} sel('#segSince', b); loadAll(); }; });
 document.querySelectorAll('#segMetric button').forEach(b => b.onclick = () => { metric = b.dataset.m; sel('#segMetric', b); drawDaily(); });
