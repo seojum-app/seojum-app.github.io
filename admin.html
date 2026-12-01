@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>서줌 관리자</title>
+<!-- 12/1: 서줌 관리자 대시보드. 데이터는 관리자 로그인 후 서버 함수(SQL 103)로만 조회. 비밀 키 없음(공개용 키만 사용) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#F4F5FA;--card:#fff;--ink:#16182B;--muted:#6B7088;--line:#E3E5EF;--blue:#2234D4;--blue2:#8B95F0;--yellow:#FFC62E;--green:#1F9D6B;--red:#D64545;--soft:#EEF0FD}
+@media (prefers-color-scheme:dark){:root{--bg:#0F1120;--card:#1A1D30;--ink:#ECEEF8;--muted:#9AA0BC;--line:#2B2F48;--soft:#232848;--blue:#5A68F0;--blue2:#3D4AB8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:15px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 14px}
+h1{font-size:20px;margin:0}h1 b{color:var(--blue)}h2{font-size:16px;margin:0 0 12px}
+.muted{color:var(--muted);font-size:13px}
+button,.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer;background:var(--soft);color:var(--ink)}
+.btn-p{background:var(--blue);color:#fff}.btn-s{padding:6px 10px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.grid{display:grid;gap:12px}.k4{grid-template-columns:repeat(4,minmax(0,1fr))}.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:860px){.k4{grid-template-columns:repeat(2,minmax(0,1fr))}.k2{grid-template-columns:1fr}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi .l{font-size:13px;color:var(--muted)}.kpi .v{font-size:28px;font-weight:800;margin:4px 0 2px;letter-spacing:-.5px}
+.kpi .s{font-size:12.5px;color:var(--muted)}.kpi .s b{color:var(--ink)}
+.alert{border-color:var(--red)}.alert .v{color:var(--red)}
+.funnel .row{display:grid;grid-template-columns:110px 1fr 64px;align-items:center;gap:10px;margin:8px 0}
+.bar{height:22px;background:var(--soft);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);border-radius:6px}
+.funnel .n{text-align:right;font-weight:700}.funnel .p{font-size:12px;color:var(--muted)}
+.chartbox{position:relative;height:280px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button.on{background:var(--blue);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600;font-size:13px}
+td.r,th.r{text-align:right}
+.tag{display:inline-block;font-size:11.5px;padding:2px 7px;border-radius:999px;background:var(--soft);color:var(--muted);margin-right:4px}
+.tag.on{background:#DDF5EA;color:var(--green)}.tag.wait{background:#FFF3D1;color:#8A6200}
+a{color:var(--blue)}
+.list{max-height:520px;overflow:auto}
+#login{max-width:380px;margin:12vh auto}
+#login input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px;font-size:15px;background:var(--card);color:var(--ink)}
+#err{color:var(--red);font-size:13px;min-height:18px}
+.hide{display:none!important}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px}.seg button{background:transparent;padding:6px 10px;font-size:13px}.seg button.on{background:var(--card)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 로그인 -->
+<div id="login" class="card hide">
+  <h1>서줌 <b>관리자</b></h1>
+  <p class="muted">관리자로 등록된 이메일 계정만 볼 수 있어요.</p>
+  <label class="muted">이메일</label><input id="em" type="email" autocomplete="username">
+  <label class="muted">비밀번호</label><input id="pw" type="password" autocomplete="current-password">
+  <div id="err"></div>
+  <button class="btn-p" style="width:100%" onclick="login()">로그인</button>
+</div>
+
+<!-- 대시보드 -->
+<div id="dash" class="hide">
+  <header>
+    <div><h1>서줌 <b>관리자</b></h1><div class="muted" id="asof"></div></div>
+    <div style="display:flex;gap:6px"><button onclick="loadAll()">새로고침</button><button onclick="logout()">로그아웃</button></div>
+  </header>
+
+  <div class="grid k4" id="kpis"></div>
+
+  <div class="grid k2" style="margin-top:14px">
+    <div class="card funnel"><h2>가입 전환 (누적)</h2><div id="funnel"></div>
+      <p class="muted" style="margin:10px 0 0">앱 열기 = 설치 후 실행(익명 계정) · 인증 회원 = 본인인증 완료 · 운영자 계정 제외</p></div>
+    <div class="card"><h2>의뢰 현황 (누적)</h2><div class="chartbox" style="height:240px"><canvas id="cReqPie"></canvas></div></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <h2 style="margin:0">일별 추이</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="seg" id="segMetric"><button data-m="join" class="on">가입</button><button data-m="req">의뢰</button><button data-m="act">접속</button></div>
+        <div class="seg" id="segDays"><button data-d="14">14일</button><button data-d="30" class="on">30일</button><button data-d="90">90일</button></div>
+      </div>
+    </div>
+    <div class="chartbox"><canvas id="cDaily"></canvas></div>
+  </div>
+
+  <div class="grid k2">
+    <div class="card"><h2>구별 의뢰·완료</h2><div class="chartbox"><canvas id="cGu"></canvas></div></div>
+    <div class="card"><h2>지역 오픈 알림 신청</h2><div class="chartbox"><canvas id="cWait"></canvas></div><p class="muted" id="waitNote" style="margin:8px 0 0"></p></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <h2 style="margin:0">콘텐츠 검토</h2>
+      <div class="tabs" style="margin:0">
+        <button data-t="news" class="on">오픈런 소식</button><button data-t="blog">웨이팅 블로그</button>
+      </div>
+    </div>
+    <div class="tabs" style="margin-top:10px">
+      <button data-f="wait" class="on">검토 대기</button><button data-f="live">게시 중</button><button data-f="all">전체</button>
+    </div>
+    <p class="muted" style="margin:0 0 8px">하루 2번(07:10·19:10) 네이버 검색으로 자동 수집돼요. 사실 정보와 원문 링크를 확인한 뒤 [게시]해 주세요.</p>
+    <div class="list" id="content"></div>
+  </div>
+  <p class="muted" style="text-align:center;margin:18px 0 30px">숫자는 집계만 표시하며 회원 개인정보는 이 페이지에서 볼 수 없어요.</p>
+</div>
+</div>
+
+<script>
+const SB_URL = 'https://gtvbqzsqzhlwmtlslzko.supabase.co';
+const SB_KEY = 'sb_publishable_OjqMX-N30kkar2AyNosNig_yMTFNU-g'; // 공개용 키 (앱과 동일)
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storageKey: 'seojum-admin' } });
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (n ?? 0).toLocaleString('ko-KR');
+const won = (n) => fmt(n) + '원';
+const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 + '%' : '–';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let charts = {}, daily = [], metric = 'join', days = 30, ctype = 'news', cfilter = 'wait';
+
+async function login() {
+  $('err').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
+  if (error) { $('err').textContent = '이메일 또는 비밀번호를 확인해 주세요.'; return; }
+  start();
+}
+async function logout() { await sb.auth.signOut(); location.reload(); }
+
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { $('login').classList.remove('hide'); $('dash').classList.add('hide'); return; }
+  const ok = await loadAll();
+  if (!ok) return;
+  $('login').classList.add('hide'); $('dash').classList.remove('hide');
+}
+
+async function loadAll() {
+  const k = await sb.rpc('admin_kpi');
+  if (k.error) {
+    $('login').classList.remove('hide'); $('dash').classList.add('hide');
+    $('err').textContent = /관리자/.test(k.error.message) ? '관리자로 등록되지 않은 계정이에요. (SQL 103 관리자 등록 확인)' : '불러오지 못했어요: ' + k.error.message;
+    return false;
+  }
+  renderKpi(k.data);
+  await Promise.all([loadDaily(), loadGu(), loadWait(), loadContent()]);
+  return true;
+}
+
+function card(label, value, sub, cls = '') { return `<div class="kpi ${cls}"><div class="l">${label}</div><div class="v">${value}</div><div class="s">${sub}</div></div>`; }
+function renderKpi(d) {
+  $('asof').textContent = d.asof + ' 기준';
+  const r = d.req;
+  $('kpis').innerHTML = [
+    card('오늘 인증 회원', fmt(d.verified.today), `7일 <b>${fmt(d.verified.d7)}</b> · 누적 <b>${fmt(d.verified.total)}</b>`),
+    card('오늘 앱 열기', fmt(d.open.today), `7일 <b>${fmt(d.open.d7)}</b> · 누적 <b>${fmt(d.open.total)}</b>`),
+    card('오늘 접속 회원', fmt(d.active.today), `최근 7일 <b>${fmt(d.active.d7)}</b>명`),
+    card('서주미 (활동 가능)', fmt(d.seojumi), `인증 회원의 <b>${pct(d.seojumi, d.verified.total)}</b>`),
+    card('오늘 의뢰 등록', fmt(r.today), `7일 <b>${fmt(r.d7)}</b> · 모집 중 <b>${fmt(r.open_now)}</b>`),
+    card('완료 (계약 이행)', fmt(r.done), `7일 <b>${fmt(r.done_d7)}</b> · 매칭률 <b>${pct(r.matched, r.total)}</b>`),
+    card('완료 거래액', won(r.gmv), `7일 <b>${won(r.gmv_d7)}</b> · 이용료 10% 환산 <b>${won(Math.round(r.gmv * 0.1))}</b>`),
+    card('처리 대기', fmt(d.reports_open + d.news_pending + d.blog_pending),
+      `신고 <b>${d.reports_open}</b> · 소식 <b>${d.news_pending}</b> · 블로그 <b>${d.blog_pending}</b>`, d.reports_open ? 'alert' : ''),
+  ].join('');
+  const steps = [['앱 열기', d.open.total], ['정보 입력', d.joined.total], ['인증 회원', d.verified.total], ['서주미', d.seojumi]];
+  const top = Math.max(steps[0][1], 1);
+  $('funnel').innerHTML = steps.map(([l, n], i) => `<div class="row"><div>${l}<div class="p">${i ? '이전 단계의 ' + pct(n, steps[i - 1][1]) : '100%'}</div></div>
+    <div class="bar"><i style="width:${Math.max(n / top * 100, n ? 2 : 0)}%"></i></div><div class="n">${fmt(n)}</div></div>`).join('');
+  draw('cReqPie', { type: 'doughnut', data: { labels: ['완료', '진행 중(매칭)', '모집 중', '취소·마감'],
+      datasets: [{ data: [r.done, Math.max(r.matched - r.done, 0), r.open_now, Math.max(r.total - r.matched - r.open_now, 0)],
+      backgroundColor: [css('--green'), css('--blue'), css('--yellow'), '#B8BDD3'], borderWidth: 0 }] },
+    options: { plugins: { legend: { position: 'right', labels: { color: css('--ink') } } }, cutout: '62%' } });
+}
+
+async function loadDaily() {
+  const { data, error } = await sb.rpc('admin_daily', { days });
+  if (error) return; daily = data || []; drawDaily();
+}
+function drawDaily() {
+  const labels = daily.map(x => { const t = new Date(x.d + 'T00:00:00'); return `${t.getMonth() + 1}/${t.getDate()}`; });
+  const sets = {
+    join: [['앱 열기', 'opens', '#B8BDD3'], ['정보 입력', 'joined', css('--blue2')], ['인증 회원', 'verified', css('--blue')]],
+    req:  [['의뢰 등록', 'reqs', css('--blue')], ['매칭', 'matched', css('--yellow')], ['완료', 'done', css('--green')], ['취소', 'cancelled', css('--red')]],
+    act:  [['접속 회원', 'active', css('--blue')]],
+  }[metric];
+  draw('cDaily', { type: metric === 'act' ? 'line' : 'bar',
+    data: { labels, datasets: sets.map(([l, k, c]) => ({ label: l, data: daily.map(x => x[k]), backgroundColor: c, borderColor: c, borderRadius: 4, tension: .3, fill: false })) },
+    options: axes({ plugins: { legend: { labels: { color: css('--ink') } } } }) });
+}
+async function loadGu() {
+  const { data } = await sb.rpc('admin_by_gu'); const g = data || [];
+  draw('cGu', { type: 'bar', data: { labels: g.map(x => x.gu), datasets: [
+      { label: '의뢰', data: g.map(x => x.reqs), backgroundColor: css('--blue2'), borderRadius: 4 },
+      { label: '완료', data: g.map(x => x.done), backgroundColor: css('--green'), borderRadius: 4 }] },
+    options: axes({ indexAxis: 'y', plugins: { legend: { labels: { color: css('--ink') } } } }) });
+}
+async function loadWait() {
+  const { data } = await sb.rpc('admin_waitlist'); const w = data || [];
+  $('waitNote').textContent = w.length ? `총 ${fmt(w.reduce((a, x) => a + x.n, 0))}건 · 1위 ${w[0].sido} ${w[0].n}건` : '아직 신청이 없어요.';
+  draw('cWait', { type: 'bar', data: { labels: w.map(x => x.sido), datasets: [
+      { label: '줄 맡기기', data: w.map(x => x.want_request), backgroundColor: css('--blue'), borderRadius: 4, stack: 's' },
+      { label: '서주미 활동', data: w.map(x => x.want_buri), backgroundColor: css('--yellow'), borderRadius: 4, stack: 's' }] },
+    options: stack(axes({ plugins: { legend: { labels: { color: css('--ink') } } } })) });
+}
+function stack(o) { o.scales.x.stacked = true; o.scales.y.stacked = true; return o; }
+function axes(o) {
+  const t = { color: css('--muted') }, g = { color: css('--line') };
+  return Object.assign({ maintainAspectRatio: false, scales: { x: { ticks: t, grid: { display: false }, stacked: o.indexAxis ? false : undefined },
+    y: { ticks: Object.assign({ precision: 0 }, t), grid: g, beginAtZero: true } } }, o);
+}
+function draw(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+
+// 콘텐츠 검토 (소식·블로그) — 운영자만 수정 가능 (RLS: is_admin)
+async function loadContent() {
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  let rows = [], q;
+  if (ctype === 'news') {
+    q = sb.from('news').select('id,kind,title,summary,store,event_date,end_date,source_url,source_name,published,auto,is_ad').order('event_date', { ascending: true }).limit(80);
+    if (cfilter === 'wait') q = q.eq('published', false).gte('event_date', addDays(today, -30));
+    if (cfilter === 'live') q = q.eq('published', true).gte('event_date', addDays(today, -30));
+  } else {
+    q = sb.from('wait_blog').select('id,store,gu,wait_date,wait_text,source_url,source_name,published,hidden').order('wait_date', { ascending: false }).limit(80);
+    if (cfilter === 'wait') q = q.eq('published', false).eq('hidden', false);
+    if (cfilter === 'live') q = q.eq('published', true);
+  }
+  const { data, error } = await q;
+  if (error) { $('content').innerHTML = `<p class="muted">불러오지 못했어요: ${esc(error.message)}</p>`; return; }
+  rows = data || [];
+  if (!rows.length) { $('content').innerHTML = '<p class="muted">해당 항목이 없어요.</p>'; return; }
+  $('content').innerHTML = '<table><thead><tr>' + (ctype === 'news'
+    ? '<th>날짜</th><th>소식</th><th>출처</th><th class="r">처리</th></tr></thead><tbody>' + rows.map(n => `<tr>
+        <td>${esc(n.event_date)}${n.end_date ? '<br><span class="muted">~' + esc(n.end_date) + '</span>' : ''}</td>
+        <td><span class="tag ${n.published ? 'on' : 'wait'}">${n.published ? '게시 중' : '검토 대기'}</span><span class="tag">${esc(n.kind)}</span>${n.is_ad ? '<span class="tag">광고</span>' : ''}
+          <div style="font-weight:700;margin:4px 0">${esc(n.title)}</div><div class="muted">${esc(n.store)}${n.summary ? ' · ' + esc(n.summary) : ''}</div></td>
+        <td>${n.source_url ? `<a href="${esc(n.source_url)}" target="_blank" rel="noopener">${esc(n.source_name || '원문')}</a>` : '–'}</td>
+        <td class="r">${n.published ? `<button class="btn-s" onclick="setPub('news',${n.id},false)">내리기</button>` : `<button class="btn-p btn-s" onclick="setPub('news',${n.id},true)">게시</button>`}</td></tr>`).join('')
+    : '<th>방문일</th><th>매장 · 웨이팅</th><th>출처</th><th class="r">처리</th></tr></thead><tbody>' + rows.map(b => `<tr>
+        <td>${esc(b.wait_date)}</td>
+        <td><span class="tag ${b.published ? 'on' : (b.hidden ? '' : 'wait')}">${b.published ? '게시 중' : (b.hidden ? '숨김' : '검토 대기')}</span>${b.gu ? `<span class="tag">${esc(b.gu)}</span>` : ''}
+          <div style="font-weight:700;margin:4px 0">${esc(b.store)}</div><div class="muted">${esc(b.wait_text)}</div></td>
+        <td>${b.source_url ? `<a href="${esc(b.source_url)}" target="_blank" rel="noopener">${esc(b.source_name || '원문')}</a>` : '–'}</td>
+        <td class="r">${b.published ? `<button class="btn-s" onclick="setPub('wait_blog',${b.id},false)">내리기</button>`
+          : `<button class="btn-p btn-s" onclick="setPub('wait_blog',${b.id},true)">게시</button>${b.hidden ? '' : ` <button class="btn-s" onclick="hideBlog(${b.id})">숨김</button>`}`}</td></tr>`).join(''))
+    + '</tbody></table>';
+}
+function addDays(d, n) { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+async function setPub(table, id, v) {
+  const patch = table === 'wait_blog' && v ? { published: true, hidden: false } : { published: v };
+  const { error } = await sb.from(table).update(patch).eq('id', id);
+  if (error) { alert('처리하지 못했어요: ' + error.message); return; }
+  loadContent(); refreshKpi();
+}
+async function hideBlog(id) {
+  const { error } = await sb.from('wait_blog').update({ hidden: true }).eq('id', id);
+  if (error) { alert('처리하지 못했어요: ' + error.message); return; }
+  loadContent(); refreshKpi();
+}
+async function refreshKpi() { const k = await sb.rpc('admin_kpi'); if (!k.error) renderKpi(k.data); }
+
+document.querySelectorAll('#segMetric button').forEach(b => b.onclick = () => { metric = b.dataset.m; sel('#segMetric', b); drawDaily(); });
+document.querySelectorAll('#segDays button').forEach(b => b.onclick = () => { days = +b.dataset.d; sel('#segDays', b); loadDaily(); });
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { ctype = b.dataset.t; sel2('[data-t]', b); loadContent(); });
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { cfilter = b.dataset.f; sel2('[data-f]', b); loadContent(); });
+function sel(p, b) { document.querySelectorAll(p + ' button').forEach(x => x.classList.toggle('on', x === b)); }
+function sel2(q, b) { document.querySelectorAll(q).forEach(x => x.classList.toggle('on', x === b)); }
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+start();
+</script>
+</body>
+</html>
