@@ -1,0 +1,136 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>서줌 · 부산 오픈런 소식</title>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="description" content="부산 팝업·한정판·웨이팅 맛집 오픈런 소식. 줄은 서주미가, 입장은 내가.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="서줌">
+<meta property="og:title" content="서줌 · 부산 오픈런 소식"><meta property="og:description" content="팝업·한정판·웨이팅 맛집 소식을 확인하고, 줄은 서주미에게 맡겨 보세요.">
+<meta property="og:image" content="https://seojum.kr/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="600">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* 12/3: 오픈런 소식 공유 페이지 — 로그인 없이 게시된 소식 1건을 보여 줌 (SQL 111 news_public) */
+:root{--bg:#F6F7FB;--surface:#FFFFFF;--ink:#141729;--muted:#5B6180;--line:#DDE1EC;--accent:#2234D4;--accent-soft:#E3E6FF;--ticket:#FFC62E;--ticket-ink:#2A2100;--warn:#C2410C;
+--f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--f-display:"Black Han Sans","Noto Sans KR",sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0E1020;--surface:#171A2E;--ink:#ECEEF8;--muted:#9AA0BE;--line:#2B3049;--accent:#8592FF;--accent-soft:#252B55;--ticket:#FFD04D;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1020;--surface:#171A2E;--ink:#ECEEF8;--muted:#9AA0BE;--line:#2B3049;--accent:#8592FF;--accent-soft:#252B55;--ticket:#FFD04D;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.7;word-break:keep-all;overflow-wrap:break-word}
+a{color:var(--accent)}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:#2234D4;color:#fff}
+header .wrap{display:flex;align-items:center;justify-content:space-between;padding-block:14px}
+header a.brand{color:#fff;text-decoration:none;font-family:var(--f-display);font-size:26px;letter-spacing:.5px}
+header span{font-size:13px;opacity:.85}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 20px;margin:20px 0}
+.tag{font-size:13.5px;font-weight:700;color:var(--accent);margin:0}
+h1{font-size:23px;line-height:1.35;margin:6px 0 8px}
+.when{font-weight:700;color:var(--accent);margin:0 0 12px;font-size:16px}
+.badge{display:inline-block;background:var(--ticket);color:var(--ticket-ink);border-radius:999px;padding:1px 10px;font-size:13px;font-weight:800;margin-left:6px;vertical-align:1px}
+.badge.past{background:var(--line);color:var(--muted)}
+.queue{background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.queue b{color:var(--accent);display:block;font-size:14.5px}.queue span{color:var(--muted);font-size:13.5px}
+.queue.remote{background:var(--bg)}.queue.remote b{color:var(--muted)}
+.summary{margin:0 0 12px;font-size:16px}
+.place{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14.5px;margin:0 0 10px}
+.place a{font-weight:700;text-decoration:none;white-space:nowrap}
+.src{font-size:14px}
+.img{width:100%;border-radius:12px;margin:0 0 12px;display:block}
+.btn{display:block;width:100%;text-align:center;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:800;text-decoration:none;cursor:pointer;font-family:inherit;margin-top:10px}
+.btn.main{background:var(--ticket);color:var(--ticket-ink)}
+.btn.kakao{background:#FEE500;color:#191919}
+.btn.ghost{background:var(--accent-soft);color:var(--accent)}
+.share{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.share .btn{font-size:15px;padding:12px}
+.hint{background:#FFF4CC;color:#4A3B00;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;margin:12px 0 0}
+.ios{background:var(--accent-soft);border-radius:12px;padding:12px;font-size:14px;margin-top:10px}
+.note{color:var(--muted);font-size:13px;margin:14px 0 0}
+.msg{text-align:center;color:var(--muted);padding:40px 0}
+footer{color:var(--muted);font-size:12.5px;padding:8px 0 28px}
+footer a{color:var(--ink);font-weight:700;text-decoration:none;margin-right:12px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style></head><body>
+<header><div class="wrap"><a class="brand" href="index.html">서줌</a><span>부산 오픈런 소식</span></div></header>
+<main class="wrap">
+<div id="box" class="card"><p class="msg" id="msg">소식을 불러오는 중이에요…</p></div>
+<div class="card" id="cta" hidden>
+  <b style="font-size:17px">줄은 서주미가, 입장은 내가.</b>
+  <p style="margin:4px 0 0;color:var(--muted);font-size:14.5px">이 오픈런, 서줌 앱에서 대신 줄 서 줄 서주미를 찾을 수 있어요.</p>
+  <a id="play" class="btn main" href="https://play.google.com/store/apps/details?id=kr.seojum.app" target="_blank" rel="noopener">▶ 서줌 앱에서 의뢰하기</a>
+  <div id="ios" class="ios" hidden>아이폰 버전은 준비 중이에요. <a href="index.html#iosBox">아이폰 출시 알림 신청 ›</a></div>
+  <div class="share" style="margin-top:6px">
+    <button id="kakaoBtn" class="btn kakao" type="button" hidden>카카오톡 공유</button>
+    <button id="copyBtn" class="btn ghost" type="button">링크 공유</button>
+  </div>
+  <p id="kHint" class="hint" hidden>위 [카카오톡 공유]를 누르면 친구에게 바로 보낼 수 있어요.</p>
+</div>
+<footer>서줌은 통신판매중개자로서 의뢰인과 서주미 사이 대행 거래의 당사자가 아닙니다. 일정은 매장 사정에 따라 바뀔 수 있어요.<br>
+<a href="index.html">서줌 홈</a><a href="terms.html">이용약관</a><a href="privacy.html">개인정보처리방침</a></footer>
+</main>
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js" crossorigin="anonymous"></script>
+<script>
+(function(){
+var SB_URL='https://gtvbqzsqzhlwmtlslzko.supabase.co',SB_KEY='sb_publishable_OjqMX-N30kkar2AyNosNig_yMTFNU-g'; // 공개용 키 (앱과 동일)
+var KAKAO_JS_KEY='09bfd4318817e8e9033c9c3615d367be'; // 카카오 JavaScript 키 (공개용, map.html과 같은 키 · 도메인 seojum.kr 등록됨 11/7)
+var WD=['일','월','화','수','목','금','토'];
+var q=new URLSearchParams(location.search);
+var id=(q.get('id')||'').replace(/\D/g,'');
+var from=(q.get('from')||'share').toLowerCase(); if(!/^[a-z0-9_-]{1,20}$/.test(from)) from='share';
+var box=document.getElementById('box'),msg=document.getElementById('msg');
+var ua=navigator.userAgent||'',isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e;}
+function day(iso){var p=iso.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2]);return p[1]+'/'+p[2]+'('+WD[d.getDay()]+')';}
+function diff(iso){var p=iso.split('-').map(Number),t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(p[0],p[1]-1,p[2])-t)/86400000);}
+function period(n){return n.end_date&&n.end_date!==n.event_date?day(n.event_date)+'~'+day(n.end_date):day(n.event_date);}
+function dlabel(n){var last=n.end_date||n.event_date;if(diff(last)<0)return '지난 소식';if(diff(n.event_date)<0)return diff(last)===0?'오늘 종료':'진행 중';var k=diff(n.event_date);return k===0?'오늘':'D-'+k;}
+var QL={'현장':['현장 대기','매장 앞에서 대기 등록 · 서줌으로 의뢰할 수 있어요'],'원격':['앱 대기·예약','앱 원격 줄서기·예약 전용 · 서줌 의뢰가 어려워요'],'혼합':['현장+앱','현장 대기는 서줌으로 의뢰할 수 있어요']};
+var pageUrl='https://seojum.kr/news.html?id='+id;
+if(!id){msg.textContent='소식 주소가 올바르지 않아요.';return;}
+fetch(SB_URL+'/rest/v1/rpc/news_public',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:Number(id)})})
+.then(function(r){return r.json();})
+.then(function(n){
+  if(!n||!n.id){msg.textContent='소식을 찾을 수 없어요. 내려갔거나 주소가 바뀌었을 수 있어요.';showCta(null);return;}
+  box.textContent='';
+  var past=dlabel(n)==='지난 소식';
+  if(n.image_path){var im=el('img','img');im.src=SB_URL+'/storage/v1/object/public/news/'+encodeURIComponent(n.image_path);im.alt='';box.appendChild(im);}
+  box.appendChild(el('p','tag',[n.kind,n.field].concat(n.queue_type&&QL[n.queue_type]?[QL[n.queue_type][0]]:[]).concat(n.is_ad?['광고']:[]).join(' · ')));
+  box.appendChild(el('h1','',n.title));
+  var w=el('p','when',period(n)+(n.event_time?' '+n.event_time:''));var b=el('span','badge'+(past?' past':''),dlabel(n));w.appendChild(b);box.appendChild(w);
+  if(n.queue_type&&QL[n.queue_type]){var qd=el('div','queue'+(n.queue_type==='원격'?' remote':''));qd.appendChild(el('b','',QL[n.queue_type][0]));qd.appendChild(el('span','',QL[n.queue_type][1]));box.appendChild(qd);}
+  if(n.summary)box.appendChild(el('p','summary',n.summary));
+  if(n.store){var pl=el('div','place');pl.appendChild(document.createTextNode('장소 · '+[n.gu,n.store].filter(Boolean).join(' ')+(n.store_addr?' ('+n.store_addr+')':'')+' '));
+    var ml=el('a','','지도 보기 ›');ml.target='_blank';ml.rel='noopener';
+    ml.href=n.store_lat!=null&&n.store_lng!=null?'https://map.kakao.com/link/map/'+encodeURIComponent(n.store)+','+n.store_lat+','+n.store_lng:'https://map.kakao.com/link/search/'+encodeURIComponent(n.store);
+    pl.appendChild(ml);box.appendChild(pl);}
+  if(n.source_url&&/^https?:\/\//.test(n.source_url)){var sp=el('p','src');var sa=el('a','','원문 보기'+(n.source_name?' ('+n.source_name+')':'')+' ↗');sa.href=n.source_url;sa.target='_blank';sa.rel='noopener nofollow';sp.appendChild(sa);box.appendChild(sp);}
+  box.appendChild(el('p','note','사실 정보만 정리했어요. 정확한 일정·구매 조건은 원문과 매장 공지를 확인해 주세요.'));
+  document.title=n.title+' · 서줌';
+  showCta(n);
+})
+.catch(function(){msg.textContent='소식을 불러오지 못했어요. 잠시 후 다시 열어 주세요.';showCta(null);});
+
+function showCta(n){
+  document.getElementById('cta').hidden=false;
+  var play=document.getElementById('play');
+  play.href='https://play.google.com/store/apps/details?id=kr.seojum.app&referrer='+encodeURIComponent('utm_source='+from+'&utm_medium='+from+'&utm_campaign=news_'+(id||'none'));
+  if(isIOS){play.hidden=true;play.style.display='none';document.getElementById('ios').hidden=false;}
+  document.getElementById('copyBtn').onclick=function(){
+    var u=pageUrl+'&from=share',btn=this;
+    var done=function(){btn.textContent='복사됐어요 ✓';setTimeout(function(){btn.textContent='링크 공유';},1800);};
+    if(navigator.share){navigator.share({title:n?n.title:'서줌 오픈런 소식',url:u}).catch(function(){});return;}
+    if(navigator.clipboard){navigator.clipboard.writeText(u).then(done).catch(function(){prompt('링크를 복사해 주세요',u);});}else{prompt('링크를 복사해 주세요',u);}
+  };
+  if(!n||!KAKAO_JS_KEY||!window.Kakao)return;
+  try{if(!Kakao.isInitialized())Kakao.init(KAKAO_JS_KEY);}catch(e){return;}
+  var kb=document.getElementById('kakaoBtn');kb.hidden=false;
+  if(q.get('kshare')==='1'){document.getElementById('kHint').hidden=false;kb.scrollIntoView({block:'center'});}
+  kb.onclick=function(){
+    var img=n.image_path?SB_URL+'/storage/v1/object/public/news/'+encodeURIComponent(n.image_path):'https://seojum.kr/og.png';
+    var link={mobileWebUrl:pageUrl+'&from=kakao',webUrl:pageUrl+'&from=kakao'};
+    var desc=period(n)+(n.event_time?' '+n.event_time:'')+' · '+[n.gu,n.store].filter(Boolean).join(' ');
+    Kakao.Share.sendDefault({objectType:'feed',
+      content:{title:n.title,description:desc.slice(0,80),imageUrl:img,imageWidth:1200,imageHeight:600,link:link},
+      buttons:[{title:'소식 보기',link:link},{title:'서줌 앱 받기',link:{mobileWebUrl:'https://seojum.kr/?from=kakao',webUrl:'https://seojum.kr/?from=kakao'}}]});
+  };
+}
+})();
+</script></body></html>
