@@ -336,6 +336,9 @@ async function loadGu() {
 async function loadWait() {
   const { data } = await sb.rpc('admin_waitlist', { p_since: ps() }); const w = data || [];
   $('waitNote').textContent = w.length ? `총 ${fmt(w.reduce((a, x) => a + x.n, 0))}건 · 1위 ${w[0].sido} ${w[0].n}건` : '아직 신청이 없어요.';
+  // 12/4 SQL 114: 아이폰 신청 경로 (예: insta_ios 3 · daangn_ios 1 · 직접 1)
+  try { const r = await sb.rpc('admin_waitlist_src', { p_since: ps() }); const src = r.data || [];
+    if (src.length) $('waitNote').textContent += ` · 아이폰 신청 경로: ${src.map(x => `${x.src} ${fmt(x.n)}`).join(' · ')}`; } catch (e) {}
   draw('cWait', { type: 'bar', data: { labels: w.map(x => x.sido), datasets: [
       { label: '줄 맡기기', data: w.map(x => x.want_request), backgroundColor: css('--blue'), borderRadius: 4, stack: 's' },
       { label: '서주미 활동', data: w.map(x => x.want_buri), backgroundColor: css('--yellow'), borderRadius: 4, stack: 's' }] },

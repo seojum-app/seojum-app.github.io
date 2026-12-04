@@ -158,6 +158,8 @@ var SB_URL='https://gtvbqzsqzhlwmtlslzko.supabase.co',SB_KEY='sb_publishable_Ojq
 function rid(){var a=new Uint8Array(16);crypto.getRandomValues(a);return 'web-'+Array.from(a,function(b){return('0'+b.toString(16)).slice(-2);}).join('');}
 var id;try{id=localStorage.getItem('seojum_wl_id');if(!/^web-[a-f0-9]{32}$/.test(id||'')){id=rid();localStorage.setItem('seojum_wl_id',id);}}catch(e){id=id||rid();}
 var msg=document.getElementById('wlMsg');
+/* 12/4 SQL 114: 들어온 링크 꼬리표(?from=insta_ios 등)를 신청과 함께 저장 → 관리자에서 채널별 아이폰 신청 수 */
+var src=null;try{var f=(new URLSearchParams(location.search).get('from')||'').toLowerCase();if(/^[a-z0-9_-]{1,20}$/.test(f))src=f;}catch(e){}
 try{if(localStorage.getItem('seojum_wl_done'))msg.textContent='이미 신청하셨어요. 내용을 바꾸려면 다시 신청해 주세요.';}catch(e){}
 document.getElementById('iosForm').addEventListener('submit',function(ev){
   ev.preventDefault();
@@ -165,7 +167,7 @@ document.getElementById('iosForm').addEventListener('submit',function(ev){
   if(!req&&!buri){msg.textContent='관심 있는 이용 방법을 하나 이상 골라 주세요.';return;}
   var btn=this.querySelector('button');btn.disabled=true;msg.textContent='신청 중이에요…';
   fetch(SB_URL+'/rest/v1/rpc/waitlist_save_web',{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({p_install:id,p_sido:document.getElementById('wlSido').value,p_sigungu:document.getElementById('wlGu').value,p_req:req,p_buri:buri})})
+    body:JSON.stringify({p_install:id,p_sido:document.getElementById('wlSido').value,p_sigungu:document.getElementById('wlGu').value,p_req:req,p_buri:buri,p_src:src})})
   .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.message||'신청하지 못했어요.');return j;});})
   .then(function(){msg.textContent='신청됐어요. 아이폰 버전 소식을 기다려 주세요!';try{localStorage.setItem('seojum_wl_done','1');}catch(e){}})
   .catch(function(e){msg.textContent=(e&&e.message)||'잠시 후 다시 시도해 주세요.';})
