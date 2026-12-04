@@ -193,6 +193,13 @@ a{color:var(--blue)}
     </details>
   </div>
 
+  <div class="card" id="verCard">
+    <div class="hd"><h2 style="margin:0">앱 버전</h2><span class="muted">최신보다 낮으면 '업데이트 가능', 최소보다 낮으면 '필수 업데이트' 화면 (SQL 115)</span></div>
+    <div class="list" id="verList" style="margin-top:8px"></div>
+    <p class="muted" id="verBuilds" style="margin:8px 0 0"></p>
+    <p class="muted" style="margin:6px 0 0">최소 번호는 그 버전이 스토어에 <b>출시된 뒤</b> 올려 주세요. 앱 빌드 번호는 App.tsx의 APP_BUILD (12/4 빌드 = 11).</p>
+  </div>
+
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <h2 style="margin:0">콘텐츠 검토</h2>
@@ -250,7 +257,7 @@ async function loadAll() {
     return false;
   }
   renderKpi(k.data);
-  await Promise.all([loadDaily(), loadGu(), loadWait(), loadContent(), loadReports(), loadOps(), loadToday(), loadField(), loadPopupsAdmin()]);
+  await Promise.all([loadDaily(), loadGu(), loadWait(), loadContent(), loadReports(), loadOps(), loadToday(), loadField(), loadPopupsAdmin(), loadVersions()]);
   return true;
 }
 
@@ -544,6 +551,26 @@ async function hideBlog(id) {
 let popRows = [];
 const ACT = { news: '소식 상세', request: '소식 의뢰', seojumi: '서주미 시작', url: '웹 링크', none: '버튼 없음' };
 const toLocal = (t) => { if (!t) return ''; const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+// 12/4 SQL 115: 앱 버전 (최신·최소 빌드 번호) + 최근 30일 접속 회원의 앱 버전 분포
+async function loadVersions() {
+  const { data, error } = await sb.rpc('admin_app_versions');
+  if (error) { $('verList').innerHTML = `<p class="muted">SQL 115 실행 후 보여요. (${esc(error.message)})</p>`; return; }
+  $('verList').innerHTML = (data || []).map(v => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0">
+      <b style="width:70px">${v.platform === 'ios' ? '아이폰' : '안드로이드'}</b>
+      <label>최신 <input id="vL_${v.platform}" type="number" min="0" value="${v.latest_build}" style="width:70px"></label>
+      <label>최소 <input id="vM_${v.platform}" type="number" min="0" value="${v.min_build}" style="width:70px"></label>
+      <input id="vT_${v.platform}" maxlength="120" placeholder="필수 업데이트 안내 문구 (비우면 기본 문구)" value="${esc(v.message)}" style="flex:1;min-width:180px">
+      <button class="btn-p btn-s" onclick="saveVersion('${v.platform}')">저장</button></div>`).join('');
+  try { const b = await sb.rpc('admin_app_builds'); const rows = b.data || [];
+    $('verBuilds').textContent = rows.length ? '최근 30일 접속 회원 앱 버전: ' + rows.map(x => `${x.build ? '버전 ' + x.build : '기록 없음'} ${fmt(x.n)}명`).join(' · ') : ''; } catch (e) {}
+}
+async function saveVersion(pf) {
+  const latest = +$('vL_' + pf).value, min = +$('vM_' + pf).value;
+  if (min > latest) { alert('최소 번호는 최신 번호보다 클 수 없어요.'); return; }
+  if (min > 0 && !confirm(`최소 ${min} 미만 버전은 앱을 쓸 수 없게 막아요. 스토어에 ${min} 버전이 출시돼 있나요?`)) return;
+  const { error } = await sb.rpc('admin_app_version_save', { p_platform: pf, p_latest: latest, p_min: min, p_message: $('vT_' + pf).value });
+  if (error) alert(error.message); else loadVersions();
+}
 async function loadPopupsAdmin() {
   const { data, error } = await sb.rpc('admin_popups');
   if (error) { $('popList').innerHTML = `<p class="muted">불러오지 못했어요 (SQL 112 실행 확인): ${esc(error.message)}</p>`; return; }
