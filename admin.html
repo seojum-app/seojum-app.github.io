@@ -135,7 +135,7 @@ a{color:var(--blue)}
       <div class="chips" id="fSlot"><button data-v="오픈 전">오픈 전</button><button data-v="아침">아침</button><button data-v="점심">점심</button><button data-v="저녁">저녁</button></div></div>
     <div class="fl" style="margin-top:10px"><label>메모 (선택, 예: 비, 재료 소진 안내)</label><input id="fMemo" maxlength="30"></div>
     <label style="display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px"><input id="fPub" type="checkbox" checked style="width:18px;height:18px"> 앱 '최근 현장 기록'에 바로 보이기</label>
-    <button class="btn-p" style="width:100%;padding:13px" onclick="saveField()">현장 기록 저장</button>
+    <button class="btn-p" style="width:100%;padding:13px" id="fSave" onclick="saveField()">현장 기록 저장</button> <button class="hide" id="fCancel" onclick="cancelFieldEdit()">수정 취소</button>
     <p class="muted" style="margin:10px 0 0">먹지 않을 매장에는 대기 등록을 하지 말고, 기기 화면의 대기 팀 수만 보고 기록해 주세요.</p>
     <h2 style="margin:18px 0 8px;font-size:15px">기록 현황 (매장 × 시간대, 기록 수 · 평균)</h2><p class="muted" style="margin:-4px 0 8px">현장 = 직접 기록 · 거래 = 서주미 의뢰에서 자동으로 쌓인 기록(도착 → 교대, SQL 108)</p>
     <div class="list" id="fSum"></div>
@@ -478,8 +478,33 @@ async function saveField() {
     p_date: $('fDate').value, p_day: fDay, p_slot: fSlot, p_arrive: $('fArrive').value || null, p_ahead: ahead, p_minutes: min,
     p_memo: $('fMemo').value || null, p_publish: $('fPub').checked });
   if (error) return alert('저장하지 못했어요: ' + error.message + ' (SQL 107 실행 확인)');
+  // 12/5: 수정 = 고친 내용으로 새로 저장한 뒤 예전 기록 삭제
+  let edited = false;
+  if (fEditId) { const d = await sb.from('wait_blog').delete().eq('id', fEditId); if (d.error) alert('새 기록은 저장했지만 예전 기록을 지우지 못했어요. 목록에서 예전 기록을 삭제해 주세요.'); edited = true; }
+  cancelFieldEdit(true);
   $('fAhead').value = ''; $('fMin').value = ''; $('fMemo').value = '';
-  alert('저장했어요.'); loadField();
+  alert(edited ? '수정했어요.' : '저장했어요.'); loadField();
+}
+// 12/5: 현장 기록 수정 — 목록의 [수정]을 누르면 위 입력칸에 채워 줌
+let fEditId = null;
+async function editField(id) {
+  const { data, error } = await sb.from('wait_blog').select('*').eq('id', id).single();
+  if (error || !data) return alert('기록을 불러오지 못했어요.');
+  fEditId = id;
+  fStore = { name: data.store, gu: data.gu || '', lat: data.store_lat, lng: data.store_lng, addr: '' };
+  $('fPicked').classList.remove('hide'); $('fPicked').innerHTML = `수정 중: <b>${esc(data.store)}</b> <span class="muted">${esc(data.gu || '')}</span>`;
+  $('fDate').value = data.wait_date; $('fArrive').value = data.arrive_time || '';
+  $('fAhead').value = data.ahead_teams ?? ''; $('fMin').value = data.minutes ?? '';
+  fDay = data.day_type; setChip('fDay', fDay); fSlot = data.time_slot; setChip('fSlot', fSlot);
+  const parts = String(data.wait_text || '').split(' · ');
+  const memo = parts.length > 1 && !/(도착$|^앞 \d+팀$|^입장까지|^(주말|주중) )/.test(parts[parts.length - 1]) ? parts[parts.length - 1] : '';
+  $('fMemo').value = memo; $('fPub').checked = !!data.published;
+  $('fSave').textContent = '수정 저장'; $('fCancel').classList.remove('hide');
+  $('fDate').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function cancelFieldEdit(quiet) {
+  fEditId = null; $('fSave').textContent = '현장 기록 저장'; $('fCancel').classList.add('hide');
+  if (!quiet) { $('fAhead').value = ''; $('fMin').value = ''; $('fMemo').value = ''; $('fPicked').classList.add('hide'); fStore = null; }
 }
 async function loadField() {
   const [l, s, tr] = await Promise.all([sb.rpc('admin_field_waits', { lim: 30 }), sb.rpc('admin_field_summary'), sb.rpc('admin_trade_summary')]);
@@ -495,6 +520,7 @@ async function loadField() {
   $('fList').innerHTML = !L.length ? '<p class="muted">아직 기록이 없어요.</p>' : '<table><tbody>' + L.map(x => `<tr>
     <td>${esc(x.wait_date)}</td><td><b>${esc(x.store)}</b> ${x.published ? '<span class="tag on">공개</span>' : '<span class="tag">비공개</span>'}<div class="muted">${esc(x.wait_text)}</div></td>
     <td class="r"><div style="display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn-s" onclick="editField(${x.id})">수정</button>
       <button class="btn-s" onclick="fieldPub(${x.id},${!x.published})">${x.published ? '비공개' : '공개'}</button>
       <button class="btn-s" onclick="fieldDel(${x.id})">삭제</button></div></td></tr>`).join('') + '</tbody></table>';
 }
