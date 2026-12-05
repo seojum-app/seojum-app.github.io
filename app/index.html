@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>서줌 앱 받기</title>
+<meta property="og:title" content="서줌 - 부산 웨이팅, 서주미가 대신 서드려요">
+<meta property="og:description" content="교대 시각에 오시면 바로 입장. 서줌 앱 받기">
+<meta property="og:image" content="https://seojum.kr/og.png">
+<style>
+  :root{--bg:#fff;--fg:#1a1a1a;--sub:#666;--main:#ff7a1a;--line:#eee}
+  @media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#f2f2f2;--sub:#aaa;--line:#2a2a2a}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+       min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;text-align:center}
+  .box{max-width:360px;width:100%}
+  h1{font-size:24px;margin:0 0 8px}
+  p{color:var(--sub);font-size:15px;line-height:1.6;margin:0 0 24px}
+  a.btn{display:block;background:var(--main);color:#fff;text-decoration:none;font-size:18px;font-weight:700;
+        padding:18px;border-radius:14px;margin-bottom:12px}
+  a.sub{display:block;color:var(--sub);font-size:14px;padding:10px}
+  .tip{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;font-size:13px;color:var(--sub);line-height:1.6;display:none}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>서줌 앱 받기</h1>
+  <p>부산 웨이팅, 서주미가 대신 서드려요.<br>아래 버튼을 눌러 설치해 주세요.</p>
+  <a class="btn" id="go" href="#">플레이스토어에서 받기</a>
+  <a class="sub" id="web" href="https://play.google.com/store/apps/details?id=kr.seojum.app">버튼이 안 되면 여기를 눌러 주세요</a>
+  <div class="tip" id="tip">그래도 열리지 않으면 오른쪽 위 <b>⋮</b> 메뉴에서<br><b>'외부 브라우저로 열기'</b>(또는 'Chrome에서 열기')를 눌러 주세요.</div>
+</div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var from = (q.get('from') || 'insta').replace(/[^a-zA-Z0-9_\-]/g,'').slice(0,30) || 'insta';
+  var ua = navigator.userAgent || '';
+  var isAndroid = /Android/i.test(ua);
+  var isIOS = /iPhone|iPad|iPod/i.test(ua);
+  var pkg = 'kr.seojum.app';
+  var ref = encodeURIComponent('utm_source=' + from + '&utm_medium=link');
+  var web = 'https://play.google.com/store/apps/details?id=' + pkg + '&referrer=' + ref;
+  var intent = 'intent://details?id=' + pkg + '&referrer=' + ref +
+    '#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+
+  if (isIOS) {            // 아이폰: 출시 알림 신청이 있는 홈페이지로
+    location.replace('/?from=' + encodeURIComponent(from + '_ios'));
+    return;
+  }
+  var go = document.getElementById('go');
+  document.getElementById('web').href = web;
+  go.href = isAndroid ? intent : web;
+  if (isAndroid) {
+    setTimeout(function(){ location.href = intent; }, 300);          // 자동 이동 시도
+    setTimeout(function(){ document.getElementById('tip').style.display = 'block'; }, 2500);
+  }
+})();
+</script>
+</body>
+</html>
