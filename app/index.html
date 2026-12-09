@@ -19,6 +19,9 @@
   a.btn{display:block;background:var(--main);color:#fff;text-decoration:none;font-size:18px;font-weight:700;
         padding:18px;border-radius:14px;margin-bottom:12px}
   a.sub{display:block;color:var(--sub);font-size:14px;padding:10px}
+  .ref{border:2px dashed var(--main);border-radius:14px;padding:14px;margin:0 0 18px;display:none}
+  .ref b{display:block;font-size:26px;letter-spacing:4px;color:var(--main);margin:4px 0}
+  .ref span{font-size:13px;color:var(--sub);line-height:1.5}
   .tip{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;font-size:13px;color:var(--sub);line-height:1.6;display:none}
 </style>
 </head>
@@ -26,6 +29,7 @@
 <div class="box">
   <h1>서줌 앱 받기</h1>
   <p>부산 웨이팅, 서주미가 대신 서드려요.<br>아래 버튼을 눌러 설치해 주세요.</p>
+  <div class="ref" id="ref"><span>친구의 추천 코드</span><b id="refcode"></b><span>앱 설치 후 '내 정보 &gt; 추천 코드 입력'에 넣고 첫 의뢰를 마치면<br>이용료 1회 면제 쿠폰을 드려요 (2027.1.15부터 사용)</span></div>
   <a class="btn" id="go" href="#">플레이스토어에서 받기</a>
   <a class="sub" id="web" href="https://play.google.com/store/apps/details?id=kr.seojum.app">버튼이 안 되면 여기를 눌러 주세요</a>
   <div class="tip" id="tip">그래도 열리지 않으면 오른쪽 위 <b>⋮</b> 메뉴에서<br><b>'외부 브라우저로 열기'</b>(또는 'Chrome에서 열기')를 눌러 주세요.</div>
@@ -34,6 +38,8 @@
 (function(){
   var q = new URLSearchParams(location.search);
   var from = (q.get('from') || 'insta').replace(/[^a-zA-Z0-9_\-]/g,'').slice(0,30) || 'insta';
+  var code = (q.get('ref') || '').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+  if (code.length === 6) { document.getElementById('refcode').textContent = code; document.getElementById('ref').style.display = 'block'; }
   var ua = navigator.userAgent || '';
   var isAndroid = /Android/i.test(ua);
   var isIOS = /iPhone|iPad|iPod/i.test(ua);
@@ -43,15 +49,18 @@
   var intent = 'intent://details?id=' + pkg + '&referrer=' + ref +
     '#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
 
-  if (isIOS) {            // 아이폰: 출시 알림 신청이 있는 홈페이지로
-    location.replace('/?from=' + encodeURIComponent(from + '_ios'));
+  if (isIOS) {            // 12/9: 아이폰 앱 출시 → App Store 서줌 페이지로 바로 이동
+    var as = 'https://apps.apple.com/kr/app/id6842516990';
+    var g = document.getElementById('go'); g.href = as; g.textContent = 'App Store에서 받기';
+    document.getElementById('web').href = as;
+    if (code.length !== 6) setTimeout(function(){ location.href = as; }, 300);
     return;
   }
   var go = document.getElementById('go');
   document.getElementById('web').href = web;
   go.href = isAndroid ? intent : web;
   if (isAndroid) {
-    setTimeout(function(){ location.href = intent; }, 300);          // 자동 이동 시도
+    if (code.length !== 6) setTimeout(function(){ location.href = intent; }, 300);   // 추천 코드가 있으면 코드를 보고 직접 누르도록 자동 이동 생략          // 자동 이동 시도
     setTimeout(function(){ document.getElementById('tip').style.display = 'block'; }, 2500);
   }
 })();
