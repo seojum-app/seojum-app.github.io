@@ -14,7 +14,7 @@
   .spin{width:36px;height:36px;border:4px solid #E3E6FF;border-top-color:#2234D4;border-radius:50%;animation:s 1s linear infinite;margin-bottom:18px}
   @keyframes s{to{transform:rotate(360deg)}}
   button{margin-top:20px;border:0;background:#2234D4;color:#fff;font-weight:800;font-size:15px;border-radius:12px;padding:14px 22px}
-</style>
+/* 12/9: 마지막 줄에 한두 단어만 떨어지는 줄바꿈 방지 */p,li,dd,dt,td,th,summary,figcaption,blockquote{text-wrap:pretty;line-break:strict}</style>
 <script src="https://pay.nicepay.co.kr/v1/js/"></script>
 </head>
 <body>
@@ -103,5 +103,5 @@ if (q.has('paymentId')) {
   }
 }
 </script>
-</body>
+<script>/* 12/9: 문단 끝 단어 묶기 — 마지막 두 어절(길면 한 어절)을 한 줄로 */(function(){try{document.querySelectorAll('p,li,dd,td,summary').forEach(function(el){var n=el.lastChild;while(n&&n.nodeType===3&&!n.nodeValue.trim())n=n.previousSibling;if(!n||n.nodeType!==3)return;var t=n.nodeValue,m=t.match(/^([\s\S]*?\s)(\S+\s+\S+\s*)$/);if(!m||m[2].length>20){m=t.match(/^([\s\S]*?\s)(\S+\s*)$/);if(!m||m[2].length>16)return;}var sp=document.createElement('x-nw');sp.style.whiteSpace='nowrap';sp.textContent=m[2];n.nodeValue=m[1];n.parentNode.insertBefore(sp,n.nextSibling);});}catch(e){}})();</script></body>
 </html>
