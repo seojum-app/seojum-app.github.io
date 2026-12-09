@@ -23,7 +23,7 @@ nav.menu a:hover{color:var(--accent)}
 .pill{display:inline-block;background:var(--ticket);color:var(--ticket-ink);font-weight:700;border-radius:999px;padding:8px 16px;font-size:14px}
 .hero-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:20px}
 .hero-card dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;font-size:14px}
-.hero-card dt{opacity:.75}.hero-card dd{margin:0;font-weight:700}
+.hero-card dt{opacity:.75}.hero-card dd{margin:0;font-weight:700}.hero-card .nw{white-space:nowrap}.hero-card .sub{display:block;font-weight:500;font-size:12.5px;opacity:.85;margin-top:2px}
 section{padding-block:44px}
 section h2{font-size:24px;margin:0 0 6px}
 section .lead{color:var(--muted);margin:0 0 22px}
@@ -57,7 +57,7 @@ footer p{margin:2px 0}
 .doc .n{white-space:nowrap}
 @media(max-width:600px){.doc .n{white-space:normal;min-width:4em}}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.playbtn{display:inline-block;background:#FFC62E;color:#2A2100;font-weight:800;font-size:20px;border-radius:14px;padding:18px 28px;text-decoration:none;margin:4px 0 14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}.playbtn:hover{filter:brightness(1.05)}@media(max-width:640px){.playbtn{display:block;text-align:center;font-size:19px}}
+.playbtn{display:inline-block;background:#FFC62E;color:#2A2100;font-weight:800;font-size:20px;border-radius:14px;padding:18px 28px;text-decoration:none;margin:4px 0 14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}.playbtn:hover{filter:brightness(1.05)}.stores{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:6px 0 16px}.stores a{display:inline-block;line-height:0}.stores img{height:56px;width:auto;display:block}@media(max-width:640px){.stores img{height:60px}}@media(max-width:640px){.playbtn{display:block;text-align:center;font-size:19px}}
 /* 12/3: 아이폰 안내·하단 고정 버튼·공지 접기 */
 .iosbox{background:#fff;color:#1a1f36;border-radius:14px;padding:18px 18px 14px;margin:4px 0 14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .iosbox h3{margin:0 0 6px;font-size:19px}.iosbox p{margin:0 0 10px;font-size:14.5px;line-height:1.55;color:#3b4160}
@@ -77,8 +77,7 @@ details.ntc summary{cursor:pointer;list-style:none}details.ntc summary::-webkit-
 </div></header><section class="hero"><div class="wrap">
 <div><h1>줄은 서주미가,<br>입장은 내가.</h1>
 <p>부산의 오픈런 대기를 대신 서 줄 사람(서주미)과 연결해 드립니다. 새벽 줄서기, 잠깐의 자리 지키기, 대기 명단 작성까지 서주미에게 맡기세요.</p>
-<a id="playMain" href="https://play.google.com/store/apps/details?id=kr.seojum.app" target="_blank" rel="noopener" class="playbtn">▶ Google Play에서 서줌 설치하기</a>
-<a id="asMain" href="https://apps.apple.com/kr/app/id6842516990" target="_blank" rel="noopener" class="playbtn" style="margin-top:0">▶ App Store에서 서줌 설치하기</a>
+<div class="stores" id="stores"><a id="asMain" href="https://apps.apple.com/kr/app/id6842516990" target="_blank" rel="noopener"><img src="/Download_on_the_App_Store_Badge_KR_RGB_blk_100317.svg" alt="App Store에서 다운로드" height="56"></a><a id="playMain" href="https://play.google.com/store/apps/details?id=kr.seojum.app" target="_blank" rel="noopener"><img src="/Badge_GetItOnGP_kokr_Digital_Fullcolor_GooglePlay.png" alt="Google Play에서 다운로드" height="56"></a></div>
 <div id="iosBox" class="iosbox" hidden>
 <h3>아이폰 버전은 준비 중이에요</h3>
 <p>지금은 안드로이드 앱만 있어요. 아이폰 출시 알림을 신청해 주시면, 신청이 모이는 지역부터 아이폰 버전을 먼저 준비할게요.</p>
@@ -97,9 +96,9 @@ details.ntc summary{cursor:pointer;list-style:none}details.ntc summary::-webkit-
 <p id="heroMeta" style="margin:0;font-size:14px;opacity:.85">2026년 12월 1일 출시 · 안드로이드·아이폰 · 부산 지역</p></div>
 <div class="hero-card"><dl>
 <dt>서비스 지역</dt><dd>부산광역시 16개 구·군</dd>
-<dt>이용 방식</dt><dd>가입 시 확인서 동의 → 의뢰 등록 → 서주미 승인(계약 성립)</dd>
-<dt>대금</dt><dd>이행 완료 후 의뢰인이 서주미에게 직접 송금 (서줌은 대행비를 받거나 정산하지 않습니다)</dd>
-<dt>플랫폼 수수료</dt><dd>0원 (별도 공지 시까지, 유료 전환 시 30일 전 안내)</dd>
+<dt>이용 방식</dt><dd><span class="nw">가입 시 확인서 동의</span> <span class="nw">→ 의뢰 등록</span> <span class="nw">→ 서주미 승인</span><span class="sub">(서주미가 승인하면 계약 성립)</span></dd>
+<dt>대금</dt><dd><span class="nw">이행 완료 후</span> <span class="nw">의뢰인이 서주미에게</span> <span class="nw">직접 송금</span><span class="sub"><span class="nw">(서줌은 대행비를 받거나</span> <span class="nw">정산하지 않습니다)</span></span></dd>
+<dt>플랫폼 수수료</dt><dd>0원<span class="sub"><span class="nw">(별도 공지 시까지,</span> <span class="nw">유료 전환 시 30일 전 안내)</span></span></dd>
 </dl></div></div></section><section class="notice"><div class="wrap"><details class="ntc"><summary><strong>공지 · 이용약관·개인정보처리방침 개정 안내</strong> <span>(공고 2026.11.22 · 시행 2026.12.1)</span></summary><p>카드 결제(결제대행사 이용) 도입에 따라 결제 기한·결제 확정·취소 시 전액 환불·서주미 정산 규정을 추가하고, 신고 누적 시 자동 정지를 운영자 확인 방식으로 바꿉니다. 수수료는 별도 공지 시까지 0원입니다. 기존 회원에게 카드 결제 규정은 2026.12.21부터, 2026.11.9 공고한 제14조 금지행위 추가는 2026.12.9부터 적용합니다. 동의하지 않으시면 시행일 전까지 탈퇴하실 수 있으며, 시행일까지 거부 의사를 밝히지 않으시면 동의한 것으로 봅니다. <a href="terms.html">개정 약관 전문 보기</a> · 문의 seojumopenrun@gmail.com</p><p>※ 2026.12.7 안내: 서줌은 카드 결제를 도입하지 않기로 했습니다. 위 카드 결제 규정은 적용되지 않으며, 대행비는 지금처럼 이행 완료 후 서주미에게 직접 송금합니다. 관련 약관 조항은 별도 공지로 정리합니다.</p></details></div></section>
 <section id="service"><div class="wrap">
 <h2>서비스 유형</h2><p class="lead">권장 대행비는 1시간 기준 12,000원을 바탕으로 분 단위(10분 = 1시간 기준의 6분의 1)로 계산하며, 최종 대행비는 의뢰인이 정합니다.</p>
@@ -146,12 +145,12 @@ var main=document.getElementById('playMain'),box=document.getElementById('iosBox
 var sticky=document.getElementById('sticky'),sl=document.getElementById('stickyLink');
 /* 12/9: 아이폰 앱 출시(App Store 승인 12/9) → 아이폰은 App Store 설치 버튼. 출시 알림 신청 칸은 숨김 */
 var AS='https://apps.apple.com/kr/app/id6842516990';
-var asb=document.getElementById('asMain');
+var asb=document.getElementById('asMain'); /* 12/9: 공식 배지(App Store 먼저). PC는 둘 다, 아이폰은 App Store만, 안드로이드는 Google Play만 */
 if(isIOS){
-  main.href=AS;main.textContent='App Store에서 서줌 설치하기';box.hidden=true;
-  sl.href=AS;asb.style.display='none';
-}else if(/Android/i.test(ua)){asb.style.display='none';} // 12/9: PC는 두 버튼 모두, 휴대폰은 자기 스토어 하나만
-var target=main;
+  main.style.display='none';box.hidden=true;
+  sl.href=AS;sl.textContent='▶ App Store에서 서줌 설치하기';
+}else if(/Android/i.test(ua)){asb.style.display='none';}
+var target=document.getElementById('stores');
 if('IntersectionObserver' in window){
   new IntersectionObserver(function(es){es.forEach(function(e){var on=!e.isIntersecting&&e.boundingClientRect.top<0;sticky.classList.toggle('on',on);sticky.setAttribute('aria-hidden',on?'false':'true');});}).observe(target);
 }

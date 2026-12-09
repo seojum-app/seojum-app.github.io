@@ -18,6 +18,7 @@
   p{color:var(--sub);font-size:15px;line-height:1.6;margin:0 0 24px}
   a.btn{display:block;background:var(--main);color:#fff;text-decoration:none;font-size:18px;font-weight:700;
         padding:18px;border-radius:14px;margin-bottom:12px}
+  a.badge{display:inline-block;line-height:0;margin:0 0 12px}a.badge img{height:60px;width:auto}
   a.sub{display:block;color:var(--sub);font-size:14px;padding:10px}
   .ref{border:2px dashed var(--main);border-radius:14px;padding:14px;margin:0 0 18px;display:none}
   .ref b{display:block;font-size:26px;letter-spacing:4px;color:var(--main);margin:4px 0}
@@ -30,7 +31,7 @@
   <h1>서줌 앱 받기</h1>
   <p>부산 웨이팅, 서주미가 대신 서드려요.<br>아래 버튼을 눌러 설치해 주세요.</p>
   <div class="ref" id="ref"><span>친구의 추천 코드</span><b id="refcode"></b><span>앱 설치 후 '내 정보 &gt; 추천 코드 입력'에 넣고 첫 의뢰를 마치면<br>이용료 1회 면제 쿠폰을 드려요 (2027.1.15부터 사용)</span></div>
-  <a class="btn" id="go" href="#">플레이스토어에서 받기</a>
+  <a class="badge" id="go" href="#"><img id="goimg" src="/Badge_GetItOnGP_kokr_Digital_Fullcolor_GooglePlay.png" alt="Google Play에서 다운로드" height="60"></a>
   <a class="sub" id="web" href="https://play.google.com/store/apps/details?id=kr.seojum.app">버튼이 안 되면 여기를 눌러 주세요</a>
   <div class="tip" id="tip">그래도 열리지 않으면 오른쪽 위 <b>⋮</b> 메뉴에서<br><b>'외부 브라우저로 열기'</b>(또는 'Chrome에서 열기')를 눌러 주세요.</div>
 </div>
@@ -51,7 +52,7 @@
 
   if (isIOS) {            // 12/9: 아이폰 앱 출시 → App Store 서줌 페이지로 바로 이동
     var as = 'https://apps.apple.com/kr/app/id6842516990';
-    var g = document.getElementById('go'); g.href = as; g.textContent = 'App Store에서 받기';
+    var g = document.getElementById('go'); g.href = as; var gi = document.getElementById('goimg'); gi.src = '/Download_on_the_App_Store_Badge_KR_RGB_blk_100317.svg'; gi.alt = 'App Store에서 다운로드';
     document.getElementById('web').href = as;
     if (code.length !== 6) setTimeout(function(){ location.href = as; }, 300);
     return;
