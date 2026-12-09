@@ -93,7 +93,7 @@ details.ntc summary{cursor:pointer;list-style:none}details.ntc summary::-webkit-
 <div class="small">이름·연락처는 받지 않아요. 출시 소식은 서줌 인스타그램과 당근 '서줌' 프로필에서 알려 드려요.</div>
 </form>
 </div>
-<p id="heroMeta" style="margin:0;font-size:14px;opacity:.85">2026년 12월 1일 출시 · 안드로이드 · 부산 지역</p></div>
+<p id="heroMeta" style="margin:0;font-size:14px;opacity:.85">2026년 12월 1일 출시 · 안드로이드·아이폰 · 부산 지역</p></div>
 <div class="hero-card"><dl>
 <dt>서비스 지역</dt><dd>부산광역시 16개 구·군</dd>
 <dt>이용 방식</dt><dd>가입 시 확인서 동의 → 의뢰 등록 → 서주미 승인(계약 성립)</dd>
@@ -143,16 +143,17 @@ var ua=navigator.userAgent||'';
 var isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
 var main=document.getElementById('playMain'),box=document.getElementById('iosBox'),meta=document.getElementById('heroMeta');
 var sticky=document.getElementById('sticky'),sl=document.getElementById('stickyLink');
+/* 12/9: 아이폰 앱 출시(App Store 승인 12/9) → 아이폰은 App Store 설치 버튼. 출시 알림 신청 칸은 숨김 */
+var AS='https://apps.apple.com/kr/app/id6842516990';
 if(isIOS){
-  main.hidden=true;main.style.display='none';box.hidden=false;
-  meta.textContent='2026년 12월 1일 출시 · 안드로이드 앱 · 아이폰 준비 중 · 부산 지역';
-  sl.href='#iosBox';sl.removeAttribute('target');sl.textContent='아이폰 출시 알림 신청';
+  main.href=AS;main.textContent='App Store에서 서줌 설치하기';box.hidden=true;
+  sl.href=AS;
 }
-var target=isIOS?box:main;
+var target=main;
 if('IntersectionObserver' in window){
   new IntersectionObserver(function(es){es.forEach(function(e){var on=!e.isIntersecting&&e.boundingClientRect.top<0;sticky.classList.toggle('on',on);sticky.setAttribute('aria-hidden',on?'false':'true');});}).observe(target);
 }
-if(!isIOS)return;
+return; // 12/9: 아이폰 출시 알림 신청 종료 (아래 코드는 보관)
 var SB_URL='https://gtvbqzsqzhlwmtlslzko.supabase.co',SB_KEY='sb_publishable_OjqMX-N30kkar2AyNosNig_yMTFNU-g'; // 공개용 키
 function rid(){var a=new Uint8Array(16);crypto.getRandomValues(a);return 'web-'+Array.from(a,function(b){return('0'+b.toString(16)).slice(-2);}).join('');}
 var id;try{id=localStorage.getItem('seojum_wl_id');if(!/^web-[a-f0-9]{32}$/.test(id||'')){id=rid();localStorage.setItem('seojum_wl_id',id);}}catch(e){id=id||rid();}
