@@ -50,6 +50,7 @@ footer{border-top:1px solid var(--line);padding-block:22px 90px;font-size:12px;c
 footer p{margin:4px 0}footer a{color:var(--muted)}
 .sticky{position:fixed;left:0;right:0;bottom:0;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center}
 .sticky .btn{width:100%;max-width:420px;min-height:50px}
+.vid{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:center}@media (max-width:480px){.vid{grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:12px}}.vid video{display:block;width:100%;aspect-ratio:9/16;border-radius:14px;background:#2234D4;border:1px solid var(--line)}.vid p{margin:0;color:var(--muted);font-size:14px}.vid b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
 p,li,dd,dt,td,th,summary{text-wrap:pretty;line-break:strict}
 </style></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="/"><img src="/apple-touch-icon.png" alt="">서줌</a><a href="/" style="font-size:14px">서줌 소개 ›</a></div></header>
@@ -64,6 +65,10 @@ p,li,dd,dt,td,th,summary{text-wrap:pretty;line-break:strict}
 <small>채널을 추가해 두면 새 일감 소식과 가입 안내를 카카오톡으로 알려 드려요.</small>
 </div>
 </div></div>
+
+<section><div class="wrap">
+<div class="vid"><video controls playsinline preload="none" poster="/video/seojumi.jpg" src="/video/seojumi.mp4"></video><div><b>서주미의 하루, 34초 영상으로 보기</b><p>여행 가기 전 비는 시간에 근처 일감을 골라 줄을 서고, 교대 후 대행비를 받는 과정을 담았어요.</p><p style="margin-top:8px;font-size:12.5px">※ 영상 속 인물·금액은 이해를 돕기 위한 예시이며, 실제 대행비는 의뢰마다 다릅니다.</p></div></div>
+</div></section>
 
 <section><div class="wrap">
 <h2>이런 일감이 올라와요</h2>
