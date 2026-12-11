@@ -180,7 +180,7 @@ summary{cursor:pointer;font-weight:600}
       <div><label>운임구분</label><select id="fareType"><option>선불</option><option>착불</option><option>신용</option></select></div>
       <div><label>품목명</label><input id="itemName" value="신선식품"></div>
       <div><label>박스수량(기본)</label><input id="boxDef" type="number" inputmode="numeric" value="1" min="1"></div>
-      <div><label>접속 코드 (사진 읽기용)</label><input id="acode" type="password" autocomplete="off"></div>
+      <div><label>접속 코드 (사진 읽기용) <a href="#" id="acShow" style="float:right;color:var(--pri)">보기</a></label><input id="acode" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
       <div class="sender" id="senderBox">
         <div><label>보내는 분 성명</label><input id="sName" placeholder="예: OO수산"></div>
         <div><label>보내는 분 전화</label><input id="sPhone" inputmode="tel" placeholder="010-0000-0000"></div>
@@ -290,6 +290,7 @@ $('btnSample').onclick = async () => {
     queue[queue.length - 1].name = '예시 사진';
   } catch (e) {}
 };
+$('acShow').onclick = e => { e.preventDefault(); const i = $('acode'); i.type = i.type === 'password' ? 'text' : 'password'; e.target.textContent = i.type === 'password' ? '보기' : '숨기기'; };
 $('nClose').onclick = () => $('notice').remove();
 // 공유 링크 ?c=코드 → 자동 저장 후 주소에서 지움
 (() => {
