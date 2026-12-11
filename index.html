@@ -79,7 +79,7 @@ summary{cursor:pointer;font-weight:600}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px max(4vw,16px);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;z-index:5}
 .bar .info{flex:1;min-width:0;font-size:14px}
 .bar .info b{font-size:16px}
-.bar .pri{padding:13px 20px;font-size:16px}
+.bar .pri,.bar #btnShare{padding:13px 18px;font-size:16px}
 
 /* 원본 보기 */
 .viewer{position:fixed;inset:0;background:rgba(10,15,30,.86);display:none;place-items:center;z-index:9;padding:16px}
@@ -196,6 +196,7 @@ summary{cursor:pointer;font-weight:600}
 <!-- 3. 내려받기 (아래 고정) -->
 <div class="bar">
   <div class="info" id="barInfo">주문 0건</div>
+  <button id="btnShare" disabled>공유하기</button>
   <button class="pri" id="btnXlsx" disabled>엑셀 받기</button>
 </div>
 
@@ -404,7 +405,7 @@ function summary() {
   const sheets = rows.reduce((s, r) => s + (+r.copies || 1), 0);
   $('empty').hidden = !!n;
   $('sum').innerHTML = n ? `<span class="pill">주문 ${n}건 · 송장 ${sheets}장</span><span class="pill g">확인됨 ${c.green}</span><span class="pill y">확인 필요 ${c.yellow}</span><span class="pill r">빠짐 ${c.red}</span>` : '';
-  $('btnXlsx').disabled = !n || c.red > 0;
+  $('btnXlsx').disabled = $('btnShare').disabled = !n || c.red > 0;
   $('barInfo').innerHTML = !n ? '주문 0건' : c.red ? `<span class="warn">빨간 줄 ${c.red}개를 고쳐 주세요</span>` : `송장 <b>${sheets}</b>장 준비됨` + (c.yellow ? ` · 노란 줄 ${c.yellow}` : '');
 }
 $('tb').addEventListener('input', e => {
@@ -445,7 +446,7 @@ $('senderBox').classList.toggle('on', $('tpl').value === '2');
 
 /* ---------- 3. 엑셀 ---------- */
 function today() { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; }
-$('btnXlsx').onclick = () => {
+function makeXlsx() {
   const tpl = $('tpl').value, fare = +$('fare').value || 0, ft = $('fareType').value, item = $('itemName').value;
   let head, mk;
   if (tpl === '1') {
@@ -458,8 +459,29 @@ $('btnXlsx').onclick = () => {
   }
   const aoa = [head];
   rows.forEach(r => { for (let k = 0; k < (+r.copies || 1); k++) aoa.push(mk(r)); });
-  XLite.download(aoa, `송장_${today()}_${aoa.length - 1}장.xlsx`, head.map(h => /주소/.test(h) ? 50 : /메세지/.test(h) ? 24 : 14));
-  $('barInfo').innerHTML = `송장 <b>${aoa.length - 1}</b>장 엑셀을 만들었습니다`;
+  const widths = head.map(h => /주소/.test(h) ? 50 : /메세지/.test(h) ? 24 : 14);
+  return { aoa, widths, name: `송장_${today()}_${aoa.length - 1}장.xlsx`, count: aoa.length - 1 };
+}
+$('btnXlsx').onclick = () => {
+  const x = makeXlsx();
+  XLite.download(x.aoa, x.name, x.widths);
+  $('barInfo').innerHTML = `송장 <b>${x.count}</b>장 엑셀을 만들었습니다`;
+};
+// 휴대폰 공유창(카톡·Gmail·문자 등)으로 엑셀 넘기기
+$('btnShare').onclick = async () => {
+  const x = makeXlsx();
+  const file = new File([XLite.build(x.aoa, x.widths)], x.name, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: x.name, text: `송장 ${x.count}장 엑셀입니다.` });
+      $('barInfo').innerHTML = `송장 <b>${x.count}</b>장 엑셀을 공유했습니다`;
+    } catch (e) {
+      if (e.name !== 'AbortError') $('barInfo').innerHTML = '<span class="warn">공유하지 못했습니다. [엑셀 받기]로 저장해 주세요.</span>';
+    }
+  } else {
+    XLite.download(x.aoa, x.name, x.widths);
+    $('barInfo').innerHTML = '이 브라우저는 공유창이 없어 엑셀을 내려받았습니다. 메일·카톡에 첨부해 주세요.';
+  }
 };
 
 drawQueue(); render();
