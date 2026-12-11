@@ -64,6 +64,7 @@ td.n input{width:52px;text-align:center}
 .green{background:var(--g)}.yellow{background:var(--y)}.red{background:var(--r)}
 tr.r-red{background:#fff4f4}tr.r-yellow{background:#fffaee}
 .src{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 6px;font:12px inherit;color:var(--sub);white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis}
+.ainote{font-size:12px;color:var(--y);margin:2px 6px 0;font-weight:600}
 .del{background:none;color:var(--sub);padding:6px 8px}
 .lab{display:none}
 .empty{text-align:center;color:var(--sub);padding:26px 10px}
@@ -79,7 +80,7 @@ summary{cursor:pointer;font-weight:600}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px max(4vw,16px);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;z-index:5}
 .bar .info{flex:1;min-width:0;font-size:14px}
 .bar .info b{font-size:16px}
-.bar .pri{padding:13px 20px;font-size:16px}
+.bar .pri,.bar #btnShare{padding:13px 18px;font-size:16px}
 
 /* 원본 보기 */
 .viewer{position:fixed;inset:0;background:rgba(10,15,30,.86);display:none;place-items:center;z-index:9;padding:16px}
@@ -180,7 +181,7 @@ summary{cursor:pointer;font-weight:600}
       <div><label>운임구분</label><select id="fareType"><option>선불</option><option>착불</option><option>신용</option></select></div>
       <div><label>품목명</label><input id="itemName" value="신선식품"></div>
       <div><label>박스수량(기본)</label><input id="boxDef" type="number" inputmode="numeric" value="1" min="1"></div>
-      <div><label>접속 코드 (사진 읽기용)</label><input id="acode" type="password" autocomplete="off"></div>
+      <div><label>접속 코드 (사진 읽기용) <a href="#" id="acShow" style="float:right;color:var(--pri)">보기</a></label><input id="acode" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
       <div class="sender" id="senderBox">
         <div><label>보내는 분 성명</label><input id="sName" placeholder="예: OO수산"></div>
         <div><label>보내는 분 전화</label><input id="sPhone" inputmode="tel" placeholder="010-0000-0000"></div>
@@ -196,6 +197,7 @@ summary{cursor:pointer;font-weight:600}
 <!-- 3. 내려받기 (아래 고정) -->
 <div class="bar">
   <div class="info" id="barInfo">주문 0건</div>
+  <button id="btnShare" disabled>공유하기</button>
   <button class="pri" id="btnXlsx" disabled>엑셀 받기</button>
 </div>
 
@@ -210,6 +212,7 @@ const MAX_Q = 10;
 let rows = [];          // 검수 표
 let queue = [];         // {id, kind:'img'|'text', file?, url?, text?, name, state}
 let qn = 0;
+let busy = false, stage = '', t0 = 0, tick = null;
 
 const SAMPLE = `1.부산시 서구 송도해변로192 바다빌 B동4006호 강현수 010-1111-2222
 충남 천안시 서북구 늘푸른 6길41 110동1901 두정동 극동아파트 박소영 010 2222 3333
@@ -248,7 +251,7 @@ function drawQueue() {
       <button class="x" data-q="${q.id}" title="빼기">✕</button></div>`).join('');
   const ni = queue.filter(q => q.kind === 'img').length, nt = queue.length - ni;
   const todo = queue.filter(q => q.state !== '완료').length;
-  $('btnRead').disabled = !todo;
+  $('btnRead').disabled = !todo || busy;
   $('btnRead').textContent = queue.length ? `주문 읽기 (${[ni ? `사진 ${ni}` : '', nt ? `글자 ${nt}` : ''].filter(Boolean).join(' · ')})` : '주문 읽기';
 }
 $('queue').addEventListener('click', e => {
@@ -289,6 +292,7 @@ $('btnSample').onclick = async () => {
     queue[queue.length - 1].name = '예시 사진';
   } catch (e) {}
 };
+$('acShow').onclick = e => { e.preventDefault(); const i = $('acode'); i.type = i.type === 'password' ? 'text' : 'password'; e.target.textContent = i.type === 'password' ? '보기' : '숨기기'; };
 $('nClose').onclick = () => $('notice').remove();
 // 공유 링크 ?c=코드 → 자동 저장 후 주소에서 지움
 (() => {
@@ -316,46 +320,66 @@ function shrink(file, max = 1600) {
 async function callAI(body) {
   const code = $('acode').value.trim();
   if (!code) throw new Error('설정에서 접속 코드를 넣어 주세요.');
-  const r = await fetch(FN_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': code }, body: JSON.stringify(body) });
+  const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 90000);
+  let r;
+  try { r = await fetch(FN_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-access-code': code }, body: JSON.stringify(body), signal: ac.signal }); }
+  catch (e) { throw new Error(e.name === 'AbortError' ? '90초 넘게 응답이 없습니다. 잠시 뒤 다시 눌러 주세요.' : '서버에 연결하지 못했습니다(인터넷 확인).'); }
+  finally { clearTimeout(to); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((d.error || ('오류 ' + r.status)) + (d.detail ? ' · ' + d.detail : ''));
   return d.orders || [];
 }
 const boxDef = () => Math.max(1, +$('boxDef').value || 1);
+// 전화번호: 쉼표·~·_·공백·점·하이픈 등 기호는 모두 버리고 숫자만으로 형식 맞춤
+function normPhone(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.startsWith('82') && d.length >= 11) d = '0' + d.slice(2);           // +82 국가번호
+  let m;
+  if ((m = d.match(/^(01[016789])(\d{3,4})(\d{4})$/))) return `${m[1]}-${m[2]}-${m[3]}`;   // 휴대폰
+  if ((m = d.match(/^(02)(\d{3,4})(\d{4})$/))) return `${m[1]}-${m[2]}-${m[3]}`;          // 서울
+  if ((m = d.match(/^(0[3-6]\d|070|080|050\d)(\d{3,4})(\d{4})$/))) return `${m[1]}-${m[2]}-${m[3]}`; // 지역·인터넷·안심번호
+  if ((m = d.match(/^(1[568]\d{2})(\d{4})$/))) return `${m[1]}-${m[2]}`;                  // 대표번호
+  return null;
+}
+const PHONE_OK = /^(01[016789]|02|0[3-6]\d|070|080|050\d)-\d{3,4}-\d{4}$|^1[568]\d{2}-\d{4}$/;
 function fromAI(o, q) {
-  const d = String(o.phone || '').replace(/\D/g, '');
-  const m = d.match(/^(01[016789])(\d{3,4})(\d{4})$/);
+  const ph = normPhone(o.phone);
   return {
-    name: (o.name || '').replace(/\s+/g, ''), phone: m ? `${m[1]}-${m[2]}-${m[3]}` : (o.phone || ''),
-    address: o.address || '', item: [o.item, o.truncated ? '(잘림)' : '', o.note].filter(Boolean).join(' '),
+    name: (o.name || '').replace(/\s+/g, ''), phone: ph || (o.phone || ''),
+    address: o.address || '', item: o.item || '', note: [o.truncated ? '글자 잘림' : '', o.note].filter(Boolean).join(' · '),
     copies: Math.max(1, +o.copies || 1), box: boxDef(), msg: '',
-    weakName: o.confidence !== 'high' || !!o.truncated, qid: q.id,
+    weakName: o.confidence === 'low' || !!o.truncated, qid: q.id,
   };
 }
 $('btnRead').onclick = async () => {
   const todo = queue.filter(q => q.state !== '완료');
   const hasCode = !!$('acode').value.trim();
   if (todo.some(q => q.kind === 'img') && !hasCode) { $('setBox').open = true; $('acode').focus(); $('rmsg').innerHTML = '<span class="warn">사진을 읽으려면 접속 코드가 필요합니다. 아래 설정에 넣어 주세요.</span>'; return; }
-  $('btnRead').disabled = true;
+  busy = true; $('btnRead').disabled = true;
+  t0 = Date.now(); const show = () => { $('rmsg').textContent = `${stage} (${Math.round((Date.now() - t0) / 1000)}초)`; };
+  tick = setInterval(show, 1000);
   let added = 0, fail = 0;
   for (const q of todo) {
     q.state = '읽는 중'; drawQueue();
+    stage = `${q.name} 준비 중`; show();
     try {
       let out;
       if (q.kind === 'text' && !hasCode) {
-        out = SJParser.parseOrders(q.text).map(o => ({ ...o, box: boxDef(), msg: '', qid: q.id }));
+        out = SJParser.parseOrders(q.text).map(o => ({ ...o, phone: normPhone(o.phone) || o.phone, box: boxDef(), msg: '', qid: q.id }));
       } else {
-        const body = q.kind === 'img' ? { images: [{ data: await shrink(q.file), type: 'image/jpeg' }] } : { text: q.text };
+        const body = q.kind === 'img' ? { images: [{ data: await Promise.race([shrink(q.file), new Promise((_, no) => setTimeout(() => no(new Error('사진을 줄이지 못했습니다')), 20000))]), type: 'image/jpeg' }] } : { text: q.text };
+        stage = `${q.name} AI가 읽는 중`; show();
         out = (await callAI(body)).map(o => fromAI(o, q));
       }
       rows.push(...out); added += out.length; q.state = out.length ? '완료' : '0건';
     } catch (e) {
-      fail++; q.state = '실패'; $('rmsg').innerHTML = `<span class="warn">${esc(q.name)}: ${esc(e.message)}</span>`;
+      fail++; q.state = '실패'; clearInterval(tick); $('rmsg').innerHTML = `<span class="warn">${esc(q.name)}: ${esc(e.message)}</span>`;
       if (/접속 코드/.test(e.message)) { drawQueue(); break; }
     }
     render(); drawQueue();
   }
-  if (!fail) $('rmsg').textContent = `주문 ${added}건을 가져왔습니다. 노란 줄은 [원본]을 눌러 대조해 주세요.`;
+  clearInterval(tick); busy = false;
+  if (!fail) $('rmsg').textContent = `주문 ${added}건을 가져왔습니다 (${Math.round((Date.now() - t0) / 1000)}초). 노란 줄은 [원본]을 눌러 대조해 주세요.`;
   drawQueue();
   if (added && innerWidth <= 720) $('sum').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
@@ -363,7 +387,7 @@ $('btnRead').onclick = async () => {
 /* ---------- 2. 검수 ---------- */
 function status(r) {
   if (!r.name || !r.phone || !r.address) return 'red';
-  if (!/^01[016789]-\d{3,4}-\d{4}$/.test(r.phone)) return 'red';
+  if (!PHONE_OK.test(r.phone)) return 'red';
   const a = SJParser.addrStatus(r.address);
   if (a === 'red') return 'red';
   if (r.weakName || a === 'yellow' || r.name.length < 2 || r.name.length > 4) return 'yellow';
@@ -380,7 +404,7 @@ function render() {
       <td class="full"><span class="lab">주소</span><input data-k="address" value="${esc(r.address)}"></td>
       <td class="n"><span class="lab">송장 장수</span><input data-k="copies" type="number" inputmode="numeric" min="1" value="${r.copies}"></td>
       <td class="n"><span class="lab">박스</span><input data-k="box" type="number" inputmode="numeric" min="1" value="${r.box}"></td>
-      <td class="full"><span class="lab">주문 내용</span><input data-k="item" value="${esc(r.item)}"></td>
+      <td class="full"><span class="lab">주문 내용</span><input data-k="item" value="${esc(r.item)}">${r.note ? `<div class="ainote">확인: ${esc(r.note)}</div>` : ''}</td>
       <td class="full"><span class="lab">배송메세지</span><input data-k="msg" value="${esc(r.msg)}"></td>
       <td>${q ? `<button class="src" data-v="${q.id}">${q.kind === 'img' ? '원본 보기' : '원문 보기'}</button>` : ''}</td>
       <td><button class="del" data-del="${i}" title="삭제">✕</button></td></tr>`;
@@ -393,7 +417,7 @@ function summary() {
   const sheets = rows.reduce((s, r) => s + (+r.copies || 1), 0);
   $('empty').hidden = !!n;
   $('sum').innerHTML = n ? `<span class="pill">주문 ${n}건 · 송장 ${sheets}장</span><span class="pill g">확인됨 ${c.green}</span><span class="pill y">확인 필요 ${c.yellow}</span><span class="pill r">빠짐 ${c.red}</span>` : '';
-  $('btnXlsx').disabled = !n || c.red > 0;
+  $('btnXlsx').disabled = $('btnShare').disabled = !n || c.red > 0;
   $('barInfo').innerHTML = !n ? '주문 0건' : c.red ? `<span class="warn">빨간 줄 ${c.red}개를 고쳐 주세요</span>` : `송장 <b>${sheets}</b>장 준비됨` + (c.yellow ? ` · 노란 줄 ${c.yellow}` : '');
 }
 $('tb').addEventListener('input', e => {
@@ -407,8 +431,8 @@ $('tb').addEventListener('input', e => {
 });
 $('tb').addEventListener('change', e => {
   if (e.target.dataset.k !== 'phone') return;
-  const m = e.target.value.replace(/\D/g, '').match(/^(01[016789])(\d{3,4})(\d{4})$/);
-  if (m) { rows[+e.target.closest('tr').dataset.i].phone = `${m[1]}-${m[2]}-${m[3]}`; render(); }
+  const ph = normPhone(e.target.value);
+  if (ph) { rows[+e.target.closest('tr').dataset.i].phone = ph; render(); }
 });
 $('tb').addEventListener('click', e => {
   if (e.target.dataset.del !== undefined) { rows.splice(+e.target.dataset.del, 1); render(); return; }
@@ -434,7 +458,7 @@ $('senderBox').classList.toggle('on', $('tpl').value === '2');
 
 /* ---------- 3. 엑셀 ---------- */
 function today() { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; }
-$('btnXlsx').onclick = () => {
+function makeXlsx() {
   const tpl = $('tpl').value, fare = +$('fare').value || 0, ft = $('fareType').value, item = $('itemName').value;
   let head, mk;
   if (tpl === '1') {
@@ -447,8 +471,29 @@ $('btnXlsx').onclick = () => {
   }
   const aoa = [head];
   rows.forEach(r => { for (let k = 0; k < (+r.copies || 1); k++) aoa.push(mk(r)); });
-  XLite.download(aoa, `송장_${today()}_${aoa.length - 1}장.xlsx`, head.map(h => /주소/.test(h) ? 50 : /메세지/.test(h) ? 24 : 14));
-  $('barInfo').innerHTML = `송장 <b>${aoa.length - 1}</b>장 엑셀을 만들었습니다`;
+  const widths = head.map(h => /주소/.test(h) ? 50 : /메세지/.test(h) ? 24 : 14);
+  return { aoa, widths, name: `송장_${today()}_${aoa.length - 1}장.xlsx`, count: aoa.length - 1 };
+}
+$('btnXlsx').onclick = () => {
+  const x = makeXlsx();
+  XLite.download(x.aoa, x.name, x.widths);
+  $('barInfo').innerHTML = `송장 <b>${x.count}</b>장 엑셀을 만들었습니다`;
+};
+// 휴대폰 공유창(카톡·Gmail·문자 등)으로 엑셀 넘기기
+$('btnShare').onclick = async () => {
+  const x = makeXlsx();
+  const file = new File([XLite.build(x.aoa, x.widths)], x.name, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: x.name, text: `송장 ${x.count}장 엑셀입니다.` });
+      $('barInfo').innerHTML = `송장 <b>${x.count}</b>장 엑셀을 공유했습니다`;
+    } catch (e) {
+      if (e.name !== 'AbortError') $('barInfo').innerHTML = '<span class="warn">공유하지 못했습니다. [엑셀 받기]로 저장해 주세요.</span>';
+    }
+  } else {
+    XLite.download(x.aoa, x.name, x.widths);
+    $('barInfo').innerHTML = '이 브라우저는 공유창이 없어 엑셀을 내려받았습니다. 메일·카톡에 첨부해 주세요.';
+  }
 };
 
 drawQueue(); render();
