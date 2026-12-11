@@ -64,6 +64,7 @@ td.n input{width:52px;text-align:center}
 .green{background:var(--g)}.yellow{background:var(--y)}.red{background:var(--r)}
 tr.r-red{background:#fff4f4}tr.r-yellow{background:#fffaee}
 .src{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 6px;font:12px inherit;color:var(--sub);white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis}
+.ainote{font-size:12px;color:var(--y);margin:2px 6px 0;font-weight:600}
 .del{background:none;color:var(--sub);padding:6px 8px}
 .lab{display:none}
 .empty{text-align:center;color:var(--sub);padding:26px 10px}
@@ -329,14 +330,25 @@ async function callAI(body) {
   return d.orders || [];
 }
 const boxDef = () => Math.max(1, +$('boxDef').value || 1);
+// 전화번호: 쉼표·~·_·공백·점·하이픈 등 기호는 모두 버리고 숫자만으로 형식 맞춤
+function normPhone(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.startsWith('82') && d.length >= 11) d = '0' + d.slice(2);           // +82 국가번호
+  let m;
+  if ((m = d.match(/^(01[016789])(\d{3,4})(\d{4})$/))) return `${m[1]}-${m[2]}-${m[3]}`;   // 휴대폰
+  if ((m = d.match(/^(02)(\d{3,4})(\d{4})$/))) return `${m[1]}-${m[2]}-${m[3]}`;          // 서울
+  if ((m = d.match(/^(0[3-6]\d|070|080|050\d)(\d{3,4})(\d{4})$/))) return `${m[1]}-${m[2]}-${m[3]}`; // 지역·인터넷·안심번호
+  if ((m = d.match(/^(1[568]\d{2})(\d{4})$/))) return `${m[1]}-${m[2]}`;                  // 대표번호
+  return null;
+}
+const PHONE_OK = /^(01[016789]|02|0[3-6]\d|070|080|050\d)-\d{3,4}-\d{4}$|^1[568]\d{2}-\d{4}$/;
 function fromAI(o, q) {
-  const d = String(o.phone || '').replace(/\D/g, '');
-  const m = d.match(/^(01[016789])(\d{3,4})(\d{4})$/);
+  const ph = normPhone(o.phone);
   return {
-    name: (o.name || '').replace(/\s+/g, ''), phone: m ? `${m[1]}-${m[2]}-${m[3]}` : (o.phone || ''),
-    address: o.address || '', item: [o.item, o.truncated ? '(잘림)' : '', o.note].filter(Boolean).join(' '),
+    name: (o.name || '').replace(/\s+/g, ''), phone: ph || (o.phone || ''),
+    address: o.address || '', item: o.item || '', note: [o.truncated ? '글자 잘림' : '', o.note].filter(Boolean).join(' · '),
     copies: Math.max(1, +o.copies || 1), box: boxDef(), msg: '',
-    weakName: o.confidence !== 'high' || !!o.truncated, qid: q.id,
+    weakName: o.confidence === 'low' || !!o.truncated, qid: q.id,
   };
 }
 $('btnRead').onclick = async () => {
@@ -353,7 +365,7 @@ $('btnRead').onclick = async () => {
     try {
       let out;
       if (q.kind === 'text' && !hasCode) {
-        out = SJParser.parseOrders(q.text).map(o => ({ ...o, box: boxDef(), msg: '', qid: q.id }));
+        out = SJParser.parseOrders(q.text).map(o => ({ ...o, phone: normPhone(o.phone) || o.phone, box: boxDef(), msg: '', qid: q.id }));
       } else {
         const body = q.kind === 'img' ? { images: [{ data: await Promise.race([shrink(q.file), new Promise((_, no) => setTimeout(() => no(new Error('사진을 줄이지 못했습니다')), 20000))]), type: 'image/jpeg' }] } : { text: q.text };
         stage = `${q.name} AI가 읽는 중`; show();
@@ -375,7 +387,7 @@ $('btnRead').onclick = async () => {
 /* ---------- 2. 검수 ---------- */
 function status(r) {
   if (!r.name || !r.phone || !r.address) return 'red';
-  if (!/^01[016789]-\d{3,4}-\d{4}$/.test(r.phone)) return 'red';
+  if (!PHONE_OK.test(r.phone)) return 'red';
   const a = SJParser.addrStatus(r.address);
   if (a === 'red') return 'red';
   if (r.weakName || a === 'yellow' || r.name.length < 2 || r.name.length > 4) return 'yellow';
@@ -392,7 +404,7 @@ function render() {
       <td class="full"><span class="lab">주소</span><input data-k="address" value="${esc(r.address)}"></td>
       <td class="n"><span class="lab">송장 장수</span><input data-k="copies" type="number" inputmode="numeric" min="1" value="${r.copies}"></td>
       <td class="n"><span class="lab">박스</span><input data-k="box" type="number" inputmode="numeric" min="1" value="${r.box}"></td>
-      <td class="full"><span class="lab">주문 내용</span><input data-k="item" value="${esc(r.item)}"></td>
+      <td class="full"><span class="lab">주문 내용</span><input data-k="item" value="${esc(r.item)}">${r.note ? `<div class="ainote">확인: ${esc(r.note)}</div>` : ''}</td>
       <td class="full"><span class="lab">배송메세지</span><input data-k="msg" value="${esc(r.msg)}"></td>
       <td>${q ? `<button class="src" data-v="${q.id}">${q.kind === 'img' ? '원본 보기' : '원문 보기'}</button>` : ''}</td>
       <td><button class="del" data-del="${i}" title="삭제">✕</button></td></tr>`;
@@ -419,8 +431,8 @@ $('tb').addEventListener('input', e => {
 });
 $('tb').addEventListener('change', e => {
   if (e.target.dataset.k !== 'phone') return;
-  const m = e.target.value.replace(/\D/g, '').match(/^(01[016789])(\d{3,4})(\d{4})$/);
-  if (m) { rows[+e.target.closest('tr').dataset.i].phone = `${m[1]}-${m[2]}-${m[3]}`; render(); }
+  const ph = normPhone(e.target.value);
+  if (ph) { rows[+e.target.closest('tr').dataset.i].phone = ph; render(); }
 });
 $('tb').addEventListener('click', e => {
   if (e.target.dataset.del !== undefined) { rows.splice(+e.target.dataset.del, 1); render(); return; }
