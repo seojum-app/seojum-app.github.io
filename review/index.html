@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<title>서줌 결제 심사용 페이지</title>
+<style>
+  :root{--b:#2234D4;--ink:#141729;--mut:#5B6180;--line:#E3E6F2;--bg:#F4F5FA}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);word-break:keep-all;line-height:1.6}
+  .wrap{max-width:520px;margin:0 auto;padding:28px 16px 40px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--mut);font-size:14px;margin:0 0 18px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+  .card h2{font-size:16px;margin:0 0 10px}
+  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+  input{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:10px}
+  button{width:100%;margin-top:14px;border:0;background:var(--b);color:#fff;font-weight:800;font-size:16px;border-radius:12px;padding:14px}
+  button.ghost{background:#fff;color:var(--b);border:1.5px solid var(--b)}
+  button:disabled{opacity:.5}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td{padding:7px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:700}
+  .total td{border-bottom:0;font-size:16px}.total td:last-child{color:var(--b);font-size:20px}
+  .msg{font-size:14px;margin-top:12px;white-space:pre-line}
+  .ok{color:#127A3A}.err{color:#C62828}
+  .small{font-size:12.5px;color:var(--mut)}
+  .tag{display:inline-block;font-size:12px;font-weight:700;color:var(--b);background:#E9ECFF;border-radius:6px;padding:2px 8px;margin-bottom:8px}
+  footer{font-size:12px;color:var(--mut);margin-top:18px}
+  footer a{color:var(--mut)}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.portone.io/v2/browser-sdk.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>서줌 결제 심사용 페이지</h1>
+  <p class="sub">결제대행사 가맹 심사를 위한 시험 페이지입니다. 실제 서비스 화면과 같은 금액·문구로 이용료 결제를 시험할 수 있으며, 시험 결제는 승인 확인 후 자동으로 취소됩니다.</p>
+
+  <!-- 1. 로그인 -->
+  <div class="card" id="loginBox">
+    <h2>심사용 계정 로그인</h2>
+    <form id="loginForm">
+      <label for="em">아이디(이메일)</label><input id="em" type="email" autocomplete="username" required>
+      <label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" required>
+      <button type="submit" id="loginBtn">로그인</button>
+    </form>
+    <div class="msg" id="loginMsg" role="status"></div>
+  </div>
+
+  <!-- 2. 결제 시험 -->
+  <div id="payBox" hidden>
+    <div class="card">
+      <span class="tag">완료된 의뢰 (시험 데이터)</span>
+      <h2>줄서기 의뢰 · 부산 해운대구</h2>
+      <table>
+        <tr><td>대행비 (서주미에게 직접 송금, 서줌 결제 아님)</td><td>10,000원</td></tr>
+        <tr><td>서줌 서비스 이용료 (대행비의 10%, 부가세 포함)</td><td>1,000원</td></tr>
+        <tr class="total"><td>이번에 결제할 금액</td><td>1,000원</td></tr>
+      </table>
+      <p class="small" style="margin-top:10px">이용료는 완료된 의뢰에만 부과되며, 취소된 의뢰·서주미 미도착·중도 이탈·의뢰인 미도착 의뢰에는 부과하지 않고 이미 결제했다면 전액 환불합니다. <a href="/index.html#fee">이용 요금 안내</a> · <a href="/terms_20261221.html">이용약관 제11조</a></p>
+      <button id="payBtn">카드로 이용료 결제 (1,000원)</button>
+      <div class="msg" id="payMsg" role="status"></div>
+    </div>
+    <button class="ghost" id="logoutBtn">로그아웃</button>
+  </div>
+
+  <footer>
+    상호: 서줌 · 대표: 김소원 · 사업자등록번호: 783-24-02434 · 통신판매업 신고번호: 제2026-창원성산-0525호<br>
+    주소: 경상남도 창원시 성산구 창이대로 737 · 전화: 070-7954-8961 · seojumopenrun@gmail.com<br>
+    <a href="/terms.html">이용약관</a> · <a href="/privacy.html">개인정보처리방침</a> · <a href="/index.html#refund">송금·취소 안내</a>
+  </footer>
+</div>
+
+<script>
+// 공개용 값만 들어 있습니다. (비밀 키는 서버 함수에만 있습니다)
+var SB_URL = 'https://gtvbqzsqzhlwmtlslzko.supabase.co';
+var SB_KEY = 'sb_publishable_OjqMX-N30kkar2AyNosNig_yMTFNU-g';
+var FN = SB_URL + '/functions/v1/fee-review';
+var STORE_ID = 'store-539484f2-1ac2-4654-ab6c-dd44039211b9';
+var CHANNEL_KEY = 'channel-key-365cf249-40e5-44fa-8eed-c5a94a0a611d'; // KICC 테스트 채널 (12/15)
+
+var sb = supabase.createClient(SB_URL, SB_KEY);
+var $ = function (id) { return document.getElementById(id); };
+function say(el, text, cls) { el.textContent = text; el.className = 'msg ' + (cls || ''); }
+
+async function call(body) {
+  var s = (await sb.auth.getSession()).data.session;
+  if (!s) throw new Error('로그인이 필요합니다.');
+  var r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.access_token, 'apikey': SB_KEY }, body: JSON.stringify(body) });
+  var j = await r.json().catch(function () { return {}; });
+  if (!r.ok) throw new Error(j.error || ('오류 ' + r.status));
+  return j;
+}
+
+async function showState() {
+  var s = (await sb.auth.getSession()).data.session;
+  $('loginBox').hidden = !!s; $('payBox').hidden = !s;
+  return s;
+}
+
+async function confirmPay(id) {
+  say($('payMsg'), '결제 결과를 확인하는 중입니다…');
+  try {
+    var r = await call({ op: 'confirm', paymentId: id });
+    if (r.ok) say($('payMsg'), '결제가 승인되었습니다. (' + (r.amount || 0).toLocaleString('ko-KR') + '원' + (r.card ? ', ' + r.card : '') + ')\n' + (r.cancelled ? '시험 결제이므로 자동으로 취소했습니다.' : '취소 처리를 확인하지 못했습니다. 운영자에게 알려 주세요.'), 'ok');
+    else say($('payMsg'), '결제가 완료되지 않았습니다. (상태: ' + r.status + ')', 'err');
+  } catch (e) { say($('payMsg'), e.message, 'err'); }
+}
+
+$('loginForm').onsubmit = async function (e) {
+  e.preventDefault(); $('loginBtn').disabled = true; say($('loginMsg'), '');
+  var r = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
+  $('loginBtn').disabled = false;
+  if (r.error) { say($('loginMsg'), '아이디 또는 비밀번호를 확인해 주세요.', 'err'); return; }
+  showState();
+};
+$('logoutBtn').onclick = async function () { await sb.auth.signOut(); say($('payMsg'), ''); showState(); };
+
+$('payBtn').onclick = async function () {
+  $('payBtn').disabled = true; say($('payMsg'), '결제창을 여는 중입니다…');
+  try {
+    var p = await call({ op: 'create' });
+    var s = (await sb.auth.getSession()).data.session;
+    var res = await PortOne.requestPayment({
+      storeId: STORE_ID,
+      channelKey: CHANNEL_KEY,
+      paymentId: p.paymentId,
+      orderName: p.orderName,
+      totalAmount: p.amount,
+      currency: 'CURRENCY_KRW',
+      payMethod: 'CARD',
+      customer: { fullName: '서줌심사', email: s.user.email, phoneNumber: '01000000000' },
+      customData: JSON.stringify({ uid: p.uid }),
+      redirectUrl: location.origin + location.pathname,
+    });
+    if (!res) return;                      // 모바일: 결제 후 이 페이지로 돌아와 아래에서 확인
+    if (res.code) say($('payMsg'), '결제를 완료하지 못했습니다: ' + (res.message || res.code), 'err');
+    else await confirmPay(res.paymentId || p.paymentId);
+  } catch (e) { say($('payMsg'), e.message, 'err'); }
+  $('payBtn').disabled = false;
+};
+
+(async function () {
+  var s = await showState();
+  var q = new URLSearchParams(location.search);
+  if (s && q.get('paymentId')) {
+    history.replaceState(null, '', location.pathname);
+    if (q.get('code')) say($('payMsg'), '결제를 완료하지 못했습니다: ' + (q.get('message') || q.get('code')), 'err');
+    else confirmPay(q.get('paymentId'));
+  }
+})();
+</script>
+</body>
+</html>
