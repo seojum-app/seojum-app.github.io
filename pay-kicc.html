@@ -53,7 +53,7 @@ if (q.has('paymentId')) {                 // 모바일: 결제 후 이 페이지
   var amount = parseInt(q.get('amount') || '0', 10);
   var name = (q.get('name') || '서줌 이용료').slice(0, 30);
   if (!/^seojum-review-[0-9a-f]{32}$/.test(id) || !(amount > 0)) {
-    show('잘못된 접근입니다', '서줌 앱에서 결제를 진행해 주세요.', false);
+    show('잘못된 접근입니다', '서줌 앱에서 결제를 진행해 주세요. (확인용: id=' + (id ? id.slice(0, 16) + '…(' + id.length + '자)' : '없음') + ', amount=' + (q.get('amount') || '없음') + ')', false);
   } else {
     document.getElementById('amt').textContent = amount.toLocaleString('ko-KR') + '원';
     var start = function () {
