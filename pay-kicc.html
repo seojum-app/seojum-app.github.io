@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>서줌 이용료 결제</title>
+<style>
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#F4F5FA;color:#141729;word-break:keep-all}
+  .wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+  h1{font-size:20px;margin:0 0 8px}
+  p{font-size:14px;color:#5B6180;line-height:1.6;margin:0}
+  .amt{font-size:26px;font-weight:800;color:#2234D4;margin:6px 0 2px}
+  .spin{width:36px;height:36px;border:4px solid #E3E6FF;border-top-color:#2234D4;border-radius:50%;animation:s 1s linear infinite;margin-bottom:18px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  button{margin-top:20px;border:0;background:#2234D4;color:#fff;font-weight:800;font-size:15px;border-radius:12px;padding:14px 22px}
+</style>
+<script src="https://cdn.portone.io/v2/browser-sdk.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="spin" id="spin"></div>
+  <h1 id="title">결제 창을 여는 중입니다</h1>
+  <div class="amt" id="amt"></div>
+  <p id="desc">서줌 서비스 이용료 (완료된 의뢰 대행비의 10%, 부가세 포함)</p>
+  <p id="law" style="margin-top:14px;font-size:12.5px;max-width:360px">이용료는 완료된 의뢰에만 부과되며, 취소·서주미 미도착·중도 이탈·의뢰인 미도착 의뢰는 부과하지 않고 이미 결제했다면 전액 환불합니다. <a href="https://seojum.kr/index.html#fee" style="color:#2234D4">이용 요금 안내</a></p>
+  <button id="retry" hidden>다시 시도</button>
+</div>
+<script>
+// 서줌 앱 전용 · 결제대행사(KICC) 가맹 심사용 이용료 결제 페이지 (12/15)
+// 앱의 심사용 계정이 ?id=seojum-review-…&amount=…&name=…&uid=… 로 열면 포트원 V2 · KICC 테스트 채널 결제창을 띄우고,
+// 결과를 앱으로 돌려보냅니다. 앱이 서버 함수(fee-review)로 승인을 확인한 뒤 자동 취소합니다. 공개용 값만 들어 있습니다.
+var STORE_ID = 'store-539484f2-1ac2-4654-ab6c-dd44039211b9';
+var CHANNEL_KEY = 'channel-key-365cf249-40e5-44fa-8eed-c5a94a0a611d'; // KICC 테스트 채널
+
+var q = new URLSearchParams(location.search);
+function send(r) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(r)); }
+function show(title, desc, retry) {
+  document.getElementById('spin').hidden = true;
+  document.getElementById('title').textContent = title;
+  document.getElementById('desc').textContent = desc;
+  document.getElementById('retry').hidden = !retry;
+}
+function done(id, code, message) {
+  if (code) { show('결제를 완료하지 못했습니다', message || '다시 시도해 주세요.', false); send({ ok: false, id: id, message: message || '결제가 취소되었습니다.' }); }
+  else { show('결제가 끝났습니다', '앱으로 돌아가 결제를 확인합니다.', false); send({ ok: true, id: id }); }
+}
+
+if (q.has('paymentId')) {                 // 모바일: 결제 후 이 페이지로 돌아옴
+  done(q.get('paymentId'), q.get('code'), q.get('message'));
+} else {
+  var id = q.get('id') || '', uid = q.get('uid') || '';
+  var amount = parseInt(q.get('amount') || '0', 10);
+  var name = (q.get('name') || '서줌 이용료').slice(0, 30);
+  if (!/^seojum-review-[0-9a-f]{32}$/.test(id) || !(amount > 0)) {
+    show('잘못된 접근입니다', '서줌 앱에서 결제를 진행해 주세요.', false);
+  } else {
+    document.getElementById('amt').textContent = amount.toLocaleString('ko-KR') + '원';
+    var start = function () {
+      PortOne.requestPayment({
+        storeId: STORE_ID, channelKey: CHANNEL_KEY, paymentId: id,
+        orderName: name, totalAmount: amount, currency: 'CURRENCY_KRW', payMethod: 'CARD',
+        customer: { fullName: '서줌심사', phoneNumber: '01000000000' },
+        customData: JSON.stringify({ uid: uid }),
+        redirectUrl: location.origin + location.pathname,
+      }).then(function (res) {
+        if (res) done(res.paymentId || id, res.code, res.message);   // PC 등 리디렉션 없이 끝난 경우
+      }).catch(function (e) {
+        show('결제 창을 열지 못했습니다', String(e && e.message || e), true);
+      });
+    };
+    document.getElementById('retry').onclick = function () { document.getElementById('retry').hidden = true; start(); };
+    start();
+  }
+}
+</script>
+</body>
+</html>
