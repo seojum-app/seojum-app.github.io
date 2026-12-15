@@ -28,7 +28,7 @@
 </div>
 <script>
 // 서줌 앱 전용 · 결제대행사(KICC) 가맹 심사용 이용료 결제 페이지 (12/15)
-// 앱의 심사용 계정이 ?id=seojum-review-…&amount=…&name=…&uid=… 로 열면 포트원 V2 · KICC 테스트 채널 결제창을 띄우고,
+// 앱의 심사용 계정이 ?id=review-…&amount=…&name=…&uid=… 로 열면 포트원 V2 · KICC 테스트 채널 결제창을 띄우고,
 // 결과를 앱으로 돌려보냅니다. 앱이 서버 함수(fee-review)로 승인을 확인한 뒤 자동 취소합니다. 공개용 값만 들어 있습니다.
 var STORE_ID = 'store-539484f2-1ac2-4654-ab6c-dd44039211b9';
 var CHANNEL_KEY = 'channel-key-365cf249-40e5-44fa-8eed-c5a94a0a611d'; // KICC 테스트 채널
@@ -52,7 +52,7 @@ if (q.has('paymentId')) {                 // 모바일: 결제 후 이 페이지
   var id = q.get('id') || '', uid = q.get('uid') || '';
   var amount = parseInt(q.get('amount') || '0', 10);
   var name = (q.get('name') || '서줌 이용료').slice(0, 30);
-  if (!/^seojum-review-[0-9a-f]{32}$/.test(id) || !(amount > 0)) {
+  if (!/^review-[0-9a-f]{32}$/.test(id) || !(amount > 0)) {
     show('잘못된 접근입니다', '서줌 앱에서 결제를 진행해 주세요. (확인용: id=' + (id ? id.slice(0, 16) + '…(' + id.length + '자)' : '없음') + ', amount=' + (q.get('amount') || '없음') + ')', false);
   } else {
     document.getElementById('amt').textContent = amount.toLocaleString('ko-KR') + '원';
