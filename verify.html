@@ -13,11 +13,16 @@
   .spin{width:36px;height:36px;border:4px solid #E3E6FF;border-top-color:#2234D4;border-radius:50%;animation:s 1s linear infinite;margin-bottom:18px}
   @keyframes s{to{transform:rotate(360deg)}}
   button{margin-top:20px;border:0;background:#2234D4;color:#fff;font-weight:800;font-size:15px;border-radius:12px;padding:14px 22px}
-  .pick{width:100%;max-width:340px;margin-top:22px;display:flex;flex-direction:column;gap:12px}
-  .pick button{margin:0;width:100%;padding:16px 18px;text-align:left;font-size:16px;line-height:1.35}
-  .pick button small{display:block;font-weight:400;font-size:13px;opacity:.85;margin-top:3px}
+  .pick{width:100%;max-width:360px;margin-top:4px;text-align:left}
+  .card{background:#fff;border:1px solid #DDE1EC;border-radius:16px;padding:16px;margin-top:14px}
+  .card h2{font-size:16px;margin:0;display:flex;justify-content:space-between;align-items:baseline}
+  .card h2 small{font-size:12px;font-weight:400;color:#8A90AE}
+  .card p{font-size:13px;margin:4px 0 12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .grid button{margin:0;padding:12px 4px;font-size:14px;font-weight:700;background:#F1F3FB;color:#141729;border:1px solid #DDE1EC;border-radius:10px;text-align:center}
+  .grid button.wide{grid-column:span 2}
+  .sms{margin:0;width:100%;padding:15px;font-size:16px;border-radius:12px}
   [hidden]{display:none!important}
-  .pick button.sub{background:#fff;color:#141729;border:1.5px solid #C9CEE6}
 </style>
 <script src="https://cdn.portone.io/v2/browser-sdk.js"></script>
 </head>
@@ -27,8 +32,19 @@
   <h1 id="title">본인인증 창을 여는 중입니다</h1>
   <p id="desc">잠시만 기다려 주십시오.</p>
   <div class="pick" id="pick" hidden>
-    <button id="kg">카카오·토스·네이버 등으로 인증<small>카카오톡, 토스, 네이버, PASS, 은행 앱</small></button>
-    <button id="kcp" class="sub">문자(SMS)로 인증<small>휴대폰으로 받은 인증번호 입력</small></button>
+    <div class="card">
+      <h2>간편인증 <small>KG이니시스</small></h2>
+      <p>쓰고 있는 앱을 고르면 인증 창이 열립니다.</p>
+      <div class="grid">
+        <button class="kg">카카오톡</button><button class="kg">토스</button><button class="kg">네이버</button>
+        <button class="kg">PASS</button><button class="kg wide">은행·금융인증서</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>앱이 없으신가요? <small>NHN KCP</small></h2>
+      <p>휴대폰 문자로 받은 인증번호로 인증합니다.</p>
+      <button class="sms" id="kcp">문자(SMS)로 인증</button>
+    </div>
   </div>
   <button id="retry" hidden>다시 시도</button>
 </div>
@@ -96,11 +112,11 @@ if (q.get('identityVerificationId')) {
       if (!kcpOn) { start(CHANNEL_KEY); return; }
       document.getElementById('spin').hidden = true;
       document.getElementById('retry').hidden = true;
-      document.getElementById('title').textContent = '본인인증 방법을 골라 주십시오';
-      document.getElementById('desc').textContent = '어느 방법이든 같은 계정으로 이용할 수 있습니다.';
+      document.getElementById('title').textContent = '휴대폰 본인인증';
+      document.getElementById('desc').textContent = '어느 방법으로 인증해도 같은 계정으로 이용할 수 있습니다.';
       document.getElementById('pick').hidden = false;
     };
-    document.getElementById('kg').onclick = function () { start(CHANNEL_KEY); };
+    Array.prototype.forEach.call(document.querySelectorAll('.kg'), function (b) { b.onclick = function () { start(CHANNEL_KEY); }; });
     document.getElementById('kcp').onclick = function () { start(KCP_CHANNEL_KEY); };
     document.getElementById('retry').onclick = function () { document.getElementById('retry').hidden = true; choose(); };
     choose();
