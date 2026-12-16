@@ -13,6 +13,11 @@
   .spin{width:36px;height:36px;border:4px solid #E3E6FF;border-top-color:#2234D4;border-radius:50%;animation:s 1s linear infinite;margin-bottom:18px}
   @keyframes s{to{transform:rotate(360deg)}}
   button{margin-top:20px;border:0;background:#2234D4;color:#fff;font-weight:800;font-size:15px;border-radius:12px;padding:14px 22px}
+  .pick{width:100%;max-width:340px;margin-top:22px;display:flex;flex-direction:column;gap:12px}
+  .pick button{margin:0;width:100%;padding:16px 18px;text-align:left;font-size:16px;line-height:1.35}
+  .pick button small{display:block;font-weight:400;font-size:13px;opacity:.85;margin-top:3px}
+  [hidden]{display:none!important}
+  .pick button.sub{background:#fff;color:#141729;border:1.5px solid #C9CEE6}
 </style>
 <script src="https://cdn.portone.io/v2/browser-sdk.js"></script>
 </head>
@@ -21,15 +26,22 @@
   <div class="spin" id="spin"></div>
   <h1 id="title">본인인증 창을 여는 중입니다</h1>
   <p id="desc">잠시만 기다려 주십시오.</p>
+  <div class="pick" id="pick" hidden>
+    <button id="kg">카카오·토스·네이버 등으로 인증<small>카카오톡, 토스, 네이버, PASS, 은행 앱</small></button>
+    <button id="kcp" class="sub">문자(SMS)로 인증<small>휴대폰으로 받은 인증번호 입력</small></button>
+  </div>
   <button id="retry" hidden>다시 시도</button>
 </div>
 <script>
-// 서줌 앱 전용 본인인증 페이지 (포트원 V2 · KG이니시스 통합인증)
+// 서줌 앱 전용 본인인증 페이지 (포트원 V2 · KG이니시스 통합인증 + NHN KCP 휴대폰 문자 인증)
 // 앱이 ?id=seojum-... 로 이 페이지를 열면 인증 창을 띄우고, 결과를 앱으로 돌려보냅니다.
 // 상점 아이디·채널 키는 공개용 값입니다. (비밀 키는 서버 함수에만 있습니다)
 var STORE_ID = 'store-539484f2-1ac2-4654-ab6c-dd44039211b9';
 // 11/27: KG이니시스 통합인증 실연동 채널 (테스트 채널: channel-key-7d6bd2d2-5f44-4a48-93a6-6ee6fea7cce0)
 var CHANNEL_KEY = 'channel-key-5ca6aa01-66e1-44c0-ab40-0f5828d55a41';
+// 12/16: NHN KCP 휴대폰본인확인(문자 인증) 실연동 채널 — 처리방침 KCP 위탁 시행일(12/21 0시)부터 선택지로 보임
+var KCP_CHANNEL_KEY = 'channel-key-fa1e1fdf-7429-4b9e-a95e-d0c899d1fabf';
+var KCP_OPEN_AT = Date.parse('2026-12-21T00:00:00+09:00');
 
 var q = new URLSearchParams(location.search);
 function send(result) {
@@ -40,6 +52,7 @@ function show(title, desc, retry) {
   document.getElementById('title').textContent = title;
   document.getElementById('desc').textContent = desc;
   document.getElementById('retry').hidden = !retry;
+  document.getElementById('pick').hidden = true;
 }
 function done(id, code, message) {
   if (code) {
@@ -59,11 +72,17 @@ if (q.get('identityVerificationId')) {
   if (!/^seojum-[A-Za-z0-9-]{8,60}$/.test(id)) {
     show('잘못된 접근입니다', '서줌 앱에서 본인인증을 진행해 주십시오.', false);
   } else {
-    var start = function () {
+    // 시행일 전에는 ?kcp=1 로 열었을 때만 문자 인증을 보여 줌(시험용)
+    var kcpOn = Date.now() >= KCP_OPEN_AT || q.get('kcp') === '1';
+    var start = function (channelKey) {
+      document.getElementById('pick').hidden = true;
+      document.getElementById('spin').hidden = false;
+      document.getElementById('title').textContent = '본인인증 창을 여는 중입니다';
+      document.getElementById('desc').textContent = '잠시만 기다려 주십시오.';
       PortOne.requestIdentityVerification({
         storeId: STORE_ID,
         identityVerificationId: id,
-        channelKey: CHANNEL_KEY,
+        channelKey: channelKey,
         redirectUrl: location.origin + location.pathname,
       }).then(function (res) {
         // PC 등 리디렉션 없이 끝난 경우
@@ -73,8 +92,18 @@ if (q.get('identityVerificationId')) {
         send({ ok: false, id: id, message: '본인인증 창을 열지 못했습니다.' });
       });
     };
-    document.getElementById('retry').onclick = function () { document.getElementById('retry').hidden = true; start(); };
-    start();
+    var choose = function () {
+      if (!kcpOn) { start(CHANNEL_KEY); return; }
+      document.getElementById('spin').hidden = true;
+      document.getElementById('retry').hidden = true;
+      document.getElementById('title').textContent = '본인인증 방법을 골라 주십시오';
+      document.getElementById('desc').textContent = '어느 방법이든 같은 계정으로 이용할 수 있습니다.';
+      document.getElementById('pick').hidden = false;
+    };
+    document.getElementById('kg').onclick = function () { start(CHANNEL_KEY); };
+    document.getElementById('kcp').onclick = function () { start(KCP_CHANNEL_KEY); };
+    document.getElementById('retry').onclick = function () { document.getElementById('retry').hidden = true; choose(); };
+    choose();
   }
 }
 </script>
