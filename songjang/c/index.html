@@ -81,14 +81,28 @@
     $('actions').hidden = false;
   }).catch(function (e) { $('sub').textContent = ''; showMsg(e.message); });
 
+  // 주소 번호 확인 (앱과 같은 기준, 12/16): 숫자가 없으면 저장 불가 / 도로명 번호·번지가 없으면 한 번 더 확인
+  var ROADNO = /(로|길)\s*\d+|[가-힣](동|리|가)\s*(산\s*)?\d+(-\d+)?(?![\d-]|\s*호)/;
+  function addrProblem(a) {
+    if (a.length < 8) return 'stop:주소를 시·구·동부터 끝까지 적어 주세요.';
+    if (!/\d/.test(a)) return 'stop:주소에 도로명 번호나 번지(건물번호)가 없습니다. 예: 해운대구 우동 1234, 중앙대로 151';
+    if (!ROADNO.test(a)) return 'warn:도로명 번호나 번지가 보이지 않습니다(아파트 동·호만 있음).';
+    return '';
+  }
   $('save').onclick = function () {
-    var fixes = {};
-    orders.forEach(function (o) {
+    var fixes = {}, stop = '', warns = [];
+    orders.forEach(function (o, i) {
+      var a = $(o.oid + '_address').value.trim();
       fixes[o.oid] = {
         name: $(o.oid + '_name').value.trim(), phone: $(o.oid + '_phone').value.trim(),
-        address: $(o.oid + '_address').value.trim(), memo: $(o.oid + '_memo').value.trim()
+        address: a, memo: $(o.oid + '_memo').value.trim()
       };
+      var p = addrProblem(a), who = (orders.length > 1 ? (i + 1) + '번째 받는 분: ' : '');
+      if (p.indexOf('stop:') === 0 && !stop) { stop = who + p.slice(5); $(o.oid + '_address').focus(); }
+      else if (p.indexOf('warn:') === 0) warns.push(who + p.slice(5));
     });
+    if (stop) { $('err').textContent = stop; return; }
+    if (warns.length && !confirm(warns.join('\n') + '\n\n이대로 보낼까요? (취소를 누르면 주소를 고칠 수 있어요)')) return;
     $('save').disabled = true; $('err').textContent = '';
     post({ op: 'fix', t: t, fixes: fixes })
       .then(function () { $('sub').textContent = ''; showMsg('감사합니다. 대리점에 확인 내용이 전달되었습니다.'); })
