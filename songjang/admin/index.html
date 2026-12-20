@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>송장비서 관리</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<style>
+:root{--bg:#F6F7FB;--surface:#FFFFFF;--ink:#141729;--muted:#5B6180;--line:#DDE1EC;--accent:#1F3FD1;--accent-soft:#E3E6FF;
+--f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0E1020;--surface:#171A2E;--ink:#ECEEF8;--muted:#9AA0BE;--line:#2B3049;--accent:#8592FF;--accent-soft:#252B55;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1020;--surface:#171A2E;--ink:#ECEEF8;--muted:#9AA0BE;--line:#2B3049;--accent:#8592FF;--accent-soft:#252B55;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.75;word-break:keep-all;overflow-wrap:break-word}
+a{color:var(--accent)}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--accent);color:#fff}
+header .wrap{padding-block:36px 28px}
+header h1{margin:0 0 6px;font-size:clamp(24px,5vw,34px);font-weight:800}
+header p{margin:0;opacity:.9}
+main .wrap{padding-block:24px 48px}
+.summary{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:24px}
+.summary ul{margin:6px 0 0;padding-left:20px}
+h2{font-size:18px;margin:30px 0 8px;padding-top:4px;border-top:1px solid var(--line)}
+ol{padding-left:22px}
+li{margin:4px 0}
+.tbl{overflow-x:auto;margin:10px 0}
+table{width:100%;border-collapse:collapse;background:var(--surface);font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:center}
+th{background:var(--accent-soft);font-weight:700}
+.muted{color:var(--muted);font-size:13px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+footer .wrap{padding-block:20px}
+</style>
+</head>
+<body>
+<style>
+input,textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%}
+button{font:inherit;font-weight:700;font-size:14px;padding:8px 12px;border:1px solid var(--accent);border-radius:10px;background:var(--surface);color:var(--accent);cursor:pointer}
+button.pri{background:var(--accent);color:#fff}
+button.dng{border-color:#D93A3A;color:#D93A3A}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+.card h3{margin:0 0 4px;font-size:17px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--accent-soft);color:var(--accent)}
+.codes{margin:8px 0;padding:0;list-style:none}
+.codes li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px dashed var(--line);padding:6px 0}
+.off{opacity:.5;text-decoration:line-through}
+h2{border:0}
+#codebox{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px}
+#codebox .in{background:var(--surface);border-radius:16px;padding:20px;max-width:420px;width:100%}
+#code{font-size:30px;font-weight:800;letter-spacing:3px;text-align:center;margin:10px 0;color:var(--accent)}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>송장비서 관리</h1><p>가입 승인 · 접속 코드 발급 · 탈퇴 처리 (대표 전용)</p></div></header>
+<main><div class="wrap">
+<div class="card" id="login">
+  <label for="key"><b>관리자 비밀번호</b> <span class="muted">(Supabase Secrets ADMIN_KEY 값 · 이 탭을 닫으면 잊음)</span></label>
+  <div class="row" style="margin-top:6px"><input id="key" type="password" autocomplete="off" style="flex:1;min-width:200px"><button class="pri" id="enter">열기</button></div>
+</div>
+<div id="msg" class="muted"></div>
+<div id="list"></div>
+</div></main>
+<div id="codebox" role="dialog" aria-modal="true"><div class="in">
+  <b id="cbTitle">접속 코드</b>
+  <div id="code"></div>
+  <p class="muted" style="margin:0">이 화면을 닫으면 다시 볼 수 없습니다(서버에도 원문이 없음). 지금 전달해 주세요.</p>
+  <div class="row" style="margin-top:12px"><button class="pri" id="cbSms">문자로 보내기</button><button id="cbCopy">복사</button><button id="cbClose">닫기</button></div>
+</div></div>
+<script>
+const API = "https://eslhihrqkfwipbsprrbh.supabase.co/functions/v1/join";
+const $ = (id) => document.getElementById(id);
+let KEY = ""; try { KEY = sessionStorage.getItem("sjk") || ""; } catch(e) {}
+const ST = { pending:"신청 대기", withdraw_req:"탈퇴 신청", active:"사용 중", suspended:"정지", rejected:"반려", withdrawn:"탈퇴" };
+const ORDER = ["pending","withdraw_req","active","suspended","rejected","withdrawn"];
+// 신청자가 적은 값은 모두 textContent로만 표시(스크립트 주입 방지)
+function el(tag, attrs = {}, ...kids) { const e = document.createElement(tag); for (const [k,v] of Object.entries(attrs)) { if (k === "on") for (const [ev,f] of Object.entries(v)) e.addEventListener(ev,f); else if (k === "cls") e.className = v; else e.setAttribute(k, v); } for (const c of kids) if (c != null) e.append(c instanceof Node ? c : String(c)); return e; }
+async function call(body) {
+  const r = await fetch(API, { method:"POST", headers:{ "content-type":"application/json", "x-admin-key": KEY }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ("오류 " + r.status));
+  return d;
+}
+const fmtPhone = (p) => (p||"").replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
+const fmtBiz = (b) => (b||"").replace(/^(\d{3})(\d{2})(\d{5})$/, "$1-$2-$3");
+const when = (t) => t ? new Date(t).toLocaleString("ko-KR", { dateStyle:"short", timeStyle:"short" }) : "";
+let CUR = null;
+function showCode(code, a, staff) {
+  CUR = { code, a, staff };
+  $("cbTitle").textContent = `${a.name}${staff ? " / " + staff : ""} 접속 코드`;
+  $("code").textContent = code;
+  $("codebox").style.display = "flex";
+}
+$("cbClose").onclick = () => { $("codebox").style.display = "none"; $("code").textContent = ""; CUR = null; };
+$("cbCopy").onclick = () => navigator.clipboard?.writeText(CUR.code).then(() => $("cbCopy").textContent = "복사됨", () => {});
+$("cbSms").onclick = () => {
+  const t = `[송장비서] ${CUR.a.name} 접속 코드: ${CUR.code}\n앱 첫 화면에 입력해 주세요. 코드는 직원 외에 알리지 마세요.\n안내 seojum.kr/songjang/`;
+  location.href = `sms:${CUR.a.phone}?body=${encodeURIComponent(t)}`;
+};
+async function act(fn, ok) { try { const d = await fn(); if (ok) ok(d); await load(); } catch (e) { $("msg").textContent = "⚠ " + e.message; } }
+function card(a) {
+  const codes = el("ul", { cls:"codes" });
+  for (const c of (a.access_codes || []).sort((x,y) => (y.active - x.active) || x.created_at.localeCompare(y.created_at))) {
+    codes.append(el("li", {},
+      el("span", { cls: c.active ? "" : "off" }, `${c.code_hint}****`), el("span", {}, c.staff || "(공용)"), el("span", { cls:"muted" }, when(c.created_at)),
+      c.active ? el("button", { on:{ click:() => act(() => call({ op:"issue", id:a.id, staff:c.staff, replace:c.id }), d => showCode(d.code, a, c.staff)) } }, "재발급") : null,
+      c.active ? el("button", { cls:"dng", on:{ click:() => confirm(`${c.code_hint}**** (${c.staff||"공용"}) 코드를 정지할까요? 1분 안에 그 폰이 로그인 화면으로 갑니다.`) && act(() => call({ op:"revoke", code_id:c.id })) } }, "정지") : el("span", { cls:"muted" }, "정지됨")));
+  }
+  const cons = (a.consents || []).map(c => `${c.doc}(${c.version}) ${c.signer} ${when(c.agreed_at)}`).join(" · ");
+  const wr = (a.withdraw_requests || []).filter(w => !w.done_at).map(w => `탈퇴 신청 ${when(w.created_at)}${w.reason ? " · " + w.reason : ""}`).join(" / ");
+  const btns = el("div", { cls:"row" });
+  const B = (label, cls, f) => btns.append(el("button", { cls, on:{ click:f } }, label));
+  if (a.status === "pending") {
+    B("승인 + 코드 발급", "pri", () => confirm(`'${a.name}' 이름으로 승인할까요? (정산 이름이 됩니다)`) && act(() => call({ op:"approve", id:a.id }), d => showCode(d.code, a, "대표")));
+    B("반려", "dng", () => confirm("반려할까요?") && act(() => call({ op:"status", id:a.id, status:"rejected" })));
+  }
+  if (a.status === "active" || a.status === "withdraw_req") {
+    B("직원 코드 추가", "", () => { const s = prompt("직원 이름 (예: 김직원)"); if (s && s.trim()) act(() => call({ op:"issue", id:a.id, staff:s.trim() }), d => showCode(d.code, a, s.trim())); });
+  }
+  if (a.status === "active") B("이용 정지", "dng", () => confirm("대리점 전체를 정지할까요? 모든 코드가 1분 안에 막힙니다.") && act(() => call({ op:"status", id:a.id, status:"suspended" })));
+  if (a.status === "suspended") B("정지 해제", "", () => act(() => call({ op:"status", id:a.id, status:"active" })));
+  if (a.status !== "withdrawn" && a.status !== "pending") B("탈퇴 처리", "dng", () => confirm(`'${a.name}' 탈퇴 처리할까요? 모든 코드가 정지되고 되돌릴 수 없습니다(다시 쓰려면 재가입).`) && act(() => call({ op:"withdraw_done", id:a.id })));
+  B("이름 바꾸기", "", () => { const n = prompt("정산 이름 (예: 통영대리점) — 바꾸면 이전 사용 기록과 따로 집계됩니다", a.name); if (n && n.trim() && n.trim() !== a.name) act(() => call({ op:"update", id:a.id, name:n.trim() })); });
+  B("메모", "", () => { const m = prompt("메모", a.memo || ""); if (m !== null) act(() => call({ op:"update", id:a.id, memo:m })); });
+  return el("div", { cls:"card" },
+    el("h3", {}, a.name, " ", el("span", { cls:"tag" }, ST[a.status] || a.status)),
+    el("div", {}, `${a.owner} · `, el("a", { href:"tel:" + a.phone }, fmtPhone(a.phone)), ` · 사업자 ${fmtBiz(a.biz_no)}`),
+    el("div", { cls:"muted" }, [a.courier, a.daily ? `하루 ${a.daily}건` : "", a.email, a.address, `신청 ${when(a.created_at)}`, a.approved_at ? `승인 ${when(a.approved_at)}` : ""].filter(Boolean).join(" · ")),
+    a.memo ? el("div", { cls:"muted" }, "메모: " + a.memo) : null,
+    wr ? el("div", { style:"color:#D93A3A;font-weight:700" }, wr) : null,
+    el("div", { cls:"muted", style:"font-size:12px" }, "동의: " + (cons || "기록 없음")),
+    codes, btns);
+}
+async function load() {
+  if (!KEY) return;
+  $("msg").textContent = "불러오는 중…";
+  try {
+    const d = await call({ op:"list" });
+    try { sessionStorage.setItem("sjk", KEY); } catch(e) {}
+    $("login").style.display = "none";
+    const L = $("list"); L.replaceChildren();
+    for (const st of ORDER) {
+      const g = d.agencies.filter(a => a.status === st);
+      if (!g.length) continue;
+      L.append(el("h2", {}, `${ST[st]} ${g.length}`));
+      g.forEach(a => L.append(card(a)));
+    }
+    if (!d.agencies.length) L.append(el("p", { cls:"muted" }, "아직 신청이 없습니다."));
+    $("msg").textContent = "";
+  } catch (e) { $("msg").textContent = "⚠ " + e.message; $("login").style.display = ""; }
+}
+$("enter").onclick = () => { KEY = $("key").value.trim(); load(); };
+$("key").addEventListener("keydown", e => { if (e.key === "Enter") $("enter").click(); });
+load();
+</script>
+</body>
+</html>
