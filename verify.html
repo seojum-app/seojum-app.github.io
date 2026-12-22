@@ -43,10 +43,10 @@
   <h1 id="title">본인인증 창을 여는 중입니다</h1>
   <p id="desc">잠시만 기다려 주십시오.</p>
   <div class="pick" id="pick" hidden>
-    <button class="opt kg"><span class="ic"><img src="/img/auth/kakao.png" alt="" onerror="this.parentNode.classList.add('fb');this.remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span>카카오톡으로 인증</button>
-    <button class="opt kg"><span class="ic"><img src="/img/auth/toss.png" alt="" onerror="this.parentNode.classList.add('fb');this.remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span>토스로 인증</button>
-    <button class="opt kg"><span class="ic wide"><img src="/img/auth/naver.png" alt="" onerror="this.parentNode.classList.add('fb');this.remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span>네이버로 인증</button>
-    <button class="opt kg"><span class="ic"><img src="/img/auth/pass.png" alt="" onerror="this.parentNode.classList.add('fb');this.remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span>PASS 앱으로 인증</button>
+    <button class="opt kg" data-agency="KAKAO"><span class="ic"><img src="/img/auth/kakao.png" alt="" onerror="this.parentNode.classList.add('fb');this.remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span>카카오톡으로 인증</button>
+    <button class="opt kg" data-agency="TOSS"><span class="ic"><img src="/img/auth/toss.png" alt="" onerror="this.parentNode.classList.add('fb');this.remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span>토스로 인증</button>
+    <button class="opt kg" data-agency="NAVER"><span class="ic wide"><img src="/img/auth/naver.png" alt="" onerror="this.parentNode.classList.add('fb');this.remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span>네이버로 인증</button>
+    <button class="opt kg" data-agency="PASS"><span class="ic"><img src="/img/auth/pass.png" alt="" onerror="this.parentNode.classList.add('fb');this.remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span>PASS 앱으로 인증</button>
     <button class="opt kg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18"/></svg>은행·금융인증서로 인증</button>
     <div class="or">앱이 없으면</div>
     <button class="opt sms" id="kcp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>문자(SMS)로 인증</button>
@@ -64,6 +64,9 @@ var CHANNEL_KEY = 'channel-key-5ca6aa01-66e1-44c0-ab40-0f5828d55a41';
 // 12/16: NHN KCP 휴대폰본인확인(문자 인증) 실연동 채널 — 처리방침 KCP 위탁 시행일(12/16)부터 선택지로 보임
 var KCP_CHANNEL_KEY = 'channel-key-fa1e1fdf-7429-4b9e-a95e-d0c899d1fabf';
 var KCP_OPEN_AT = Date.parse('2026-12-16T00:00:00+09:00'); // 12/16: 처리방침 KCP 시행일을 12/21에서 앞당김
+// 12/22: KG이니시스 회신 — 제휴사 코드(directAgency)로 버튼별 바로 연결. 코드 출처: manual.inicis.com/sa/auth.html STEP1
+// 시험에서 안 열리는 버튼은 아래에서 값을 ''로 바꾸면 KG 선택 화면으로 돌아갑니다. 은행·금융인증서 버튼은 선택 화면 그대로.
+var DIRECT_AGENCY = { KAKAO: 'KAKAO', TOSS: 'TOSS', NAVER: 'NAVER', PASS: 'PASS' };
 
 var q = new URLSearchParams(location.search);
 function send(result) {
@@ -97,7 +100,7 @@ if (q.get('identityVerificationId')) {
   } else {
     // 시행일 전에는 ?kcp=1 로 열었을 때만 문자 인증을 보여 줌(시험용)
     var kcpOn = Date.now() >= KCP_OPEN_AT || q.get('kcp') === '1';
-    var start = function (channelKey) {
+    var start = function (channelKey, agency) {
       document.getElementById('pick').hidden = true;
       document.querySelector('.wrap').classList.remove('top');
       document.getElementById('spin').hidden = false;
@@ -108,6 +111,8 @@ if (q.get('identityVerificationId')) {
         identityVerificationId: id,
         channelKey: channelKey,
         redirectUrl: location.origin + location.pathname,
+        // KG 통합인증: 업체 바로 호출 (flgFixedUser 'N' 함께 필수)
+        bypass: agency ? { inicisUnified: { directAgency: agency, flgFixedUser: 'N' } } : undefined,
       }).then(function (res) {
         // PC 등 리디렉션 없이 끝난 경우
         if (res) done(res.identityVerificationId || id, res.code, res.message);
@@ -125,7 +130,10 @@ if (q.get('identityVerificationId')) {
       document.getElementById('pick').hidden = false;
       document.querySelector('.wrap').classList.add('top');
     };
-    Array.prototype.forEach.call(document.querySelectorAll('.kg'), function (b) { b.onclick = function () { start(CHANNEL_KEY); }; });
+    // 12/22: 바로 연결은 시험이 끝날 때까지 ?direct=1 로 열었을 때만 (시험 후 DIRECT_ON = true)
+    var DIRECT_ON = false;
+    var directOn = DIRECT_ON || q.get('direct') === '1';
+    Array.prototype.forEach.call(document.querySelectorAll('.kg'), function (b) { b.onclick = function () { start(CHANNEL_KEY, directOn ? (DIRECT_AGENCY[b.getAttribute('data-agency')] || '') : ''); }; });
     document.getElementById('kcp').onclick = function () { start(KCP_CHANNEL_KEY); };
     document.getElementById('retry').onclick = function () { document.getElementById('retry').hidden = true; choose(); };
     choose();
