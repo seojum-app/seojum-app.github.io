@@ -5,12 +5,12 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="서줌">
 <meta property="og:title" content="서줌 · 부산 오픈런 소식"><meta property="og:description" content="팝업·한정판·웨이팅 맛집 소식을 확인하고, 줄은 서주미에게 맡겨 보세요.">
 <meta property="og:image" content="https://seojum.kr/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="600">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
 <style>
 /* 12/3: 오픈런 소식 공유 페이지 — 로그인 없이 게시된 소식 1건을 보여 줌 (SQL 111 news_public) */
 :root{--bg:#F6F7FB;--surface:#FFFFFF;--ink:#141729;--muted:#5B6180;--line:#DDE1EC;--accent:#2234D4;--accent-soft:#E3E6FF;--ticket:#FFC62E;--ticket-ink:#2A2100;--warn:#C2410C;
---f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--f-display:"Black Han Sans","Noto Sans KR",sans-serif}
+--f-body:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--f-display:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0E1020;--surface:#171A2E;--ink:#ECEEF8;--muted:#9AA0BE;--line:#2B3049;--accent:#8592FF;--accent-soft:#252B55;--ticket:#FFD04D;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0E1020;--surface:#171A2E;--ink:#ECEEF8;--muted:#9AA0BE;--line:#2B3049;--accent:#8592FF;--accent-soft:#252B55;--ticket:#FFD04D;color-scheme:dark}
 *{box-sizing:border-box}
@@ -48,7 +48,10 @@ h1{font-size:23px;line-height:1.35;margin:6px 0 8px}
 footer{color:var(--muted);font-size:12.5px;padding:8px 0 28px}
 footer a{color:var(--ink);font-weight:700;text-decoration:none;margin-right:12px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-/* 12/9: 마지막 줄에 한두 단어만 떨어지는 줄바꿈 방지 */p,li,dd,dt,td,th,summary,figcaption,blockquote{text-wrap:pretty;line-break:strict}</style></head><body>
+/* 12/9: 마지막 줄에 한두 단어만 떨어지는 줄바꿈 방지 */p,li,dd,dt,td,th,summary,figcaption,blockquote{text-wrap:pretty;line-break:strict}
+/* 12/28 글꼴: Pretendard 통일 — 제목은 ExtraBold(800) */
+.hero h1,.hero h1 b,.band h2,.band h2 b,.stats b,.g-top .ic,header a.brand{font-weight:800}.hero h1{letter-spacing:-1px}.band h2{letter-spacing:-.8px}
+</style></head><body>
 <header><div class="wrap"><a class="brand" href="index.html">서줌</a><span>부산 오픈런 소식</span></div></header>
 <main class="wrap">
 <div id="box" class="card"><p class="msg" id="msg">소식을 불러오는 중이에요…</p></div>
