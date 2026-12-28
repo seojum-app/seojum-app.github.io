@@ -75,9 +75,9 @@ details.ntc summary{cursor:pointer;list-style:none}details.ntc summary::-webkit-
 .hhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.hhead h1{min-width:0}.vlinks{display:flex;flex-direction:column;gap:8px;flex:none;margin-top:4px}.vlink{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:6px 10px 6px 6px;color:#fff;text-decoration:none;font-size:13px;font-weight:700;line-height:1.3}.vlink:hover{background:rgba(255,255,255,.2)}.vlink img{width:30px;height:53px;object-fit:cover;border-radius:6px;flex:none}.vlink small{display:block;font-weight:500;font-size:11.5px;opacity:.8}@media (max-width:380px){.vlink img{display:none}.vlink{padding:6px 10px}}
 /* 12/9: 마지막 줄에 한두 단어만 떨어지는 줄바꿈 방지 */p,li,dd,dt,td,th,summary,figcaption,blockquote{text-wrap:pretty;line-break:strict}
 /* 12/28 홈페이지 개편: 상단 메뉴 고정 · 첫 화면 서비스 미리보기 · 메뉴별 큰 제목 배너 */
-html{scroll-padding-top:76px}
+html{scroll-padding-top:var(--hh,60px)}
 header.top{position:sticky;top:0;z-index:40;box-shadow:0 1px 0 var(--line)}
-@media (max-width:720px){header.top .wrap{flex-wrap:nowrap;flex-direction:column;align-items:stretch;gap:4px;padding-block:8px}nav.menu{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;gap:14px;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}nav.menu::-webkit-scrollbar{display:none}html{scroll-padding-top:96px}}
+@media (max-width:720px){header.top .wrap{flex-wrap:nowrap;flex-direction:column;align-items:stretch;gap:4px;padding-block:8px}nav.menu{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;gap:14px;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}nav.menu::-webkit-scrollbar{display:none}}
 .hero{position:relative;background:#0B1240 url(img/hero-bg.jpg) 70% 40%/cover no-repeat;color:#fff;padding:0}
 .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,12,44,.95) 0%,rgba(10,16,60,.8) 45%,rgba(16,26,90,.4) 100%)}
 .hero>*{position:relative}
@@ -272,4 +272,4 @@ document.getElementById('iosForm').addEventListener('submit',function(ev){
 s.forEach(function(_,k){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label',(k+1)+'번째 화면');b.onclick=function(){go(k);rs();};d.appendChild(b);});
 function go(k){s[i].classList.remove('on');d.children[i].classList.remove('on');i=k;s[i].classList.add('on');d.children[i].classList.add('on');}
 function rs(){clearInterval(t);if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)t=setInterval(function(){go((i+1)%s.length);},4000);}
-go(0);rs();})();</script></body></html>
+go(0);rs();})();</script><script>/* 12/28: 메뉴 이동 시 틈 없애기 — 고정 메뉴 실제 높이만큼만 띄움 */(function(){var t=document.querySelector("header.top");if(!t)return;function f(){document.documentElement.style.setProperty("--hh",t.offsetHeight+"px");}f();addEventListener("resize",f);addEventListener("load",f);})();</script></body></html>
